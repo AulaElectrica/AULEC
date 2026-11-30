@@ -34,3 +34,5 @@ jobs:
           exclude: |
             **/.git*
             **/.git*/**
+
+# Deployment test trigger
