@@ -1,0 +1,39 @@
+name: Deploy AULEC to hosting
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Deploy production files
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v6
+
+      - name: Deploy SERVIDOR.php and interfaz.html
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ${{ secrets.FTP_PROTOCOL }}
+          port: ${{ secrets.FTP_PORT }}
+          server-dir: ${{ secrets.FTP_SERVER_DIR }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/*.md
+            **/*.txt
+            **/*.json
+            **/*.db
+            **/.github/**
+            **/REFERENCIAS y LISTAS/**
+            **/*
+
+            !SERVIDOR.php
+            !interfaz.html
