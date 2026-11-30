@@ -1,0 +1,2726 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link rel="icon" type="image/png" sizes="192x192" href="imagenes/iconopua.png">
+
+    <title>Aula Eléctrica</title>
+    <style>
+	
+	
+		* {
+		  white-space: normal !important;
+<!-- 		  overflow-wrap: break-word !important;
+ -->		  word-break: break-word !important;
+		}
+		
+		
+        body {
+			font-family: "Segoe UI", sans-serif;
+			background: url('imagenes/oscuroImage.webp') no-repeat center center fixed; /* Fondo principal */
+			background-size: cover;
+			color: #FFC000; /* Amarillo corporativo */
+			margin: 0;
+			padding: 0;
+}
+
+
+		header {
+			position: absolute;
+			top: 0;
+			left: 320px; /* Empieza justo después del panel lateral */
+			right: 0; /* Llega hasta el borde derecho */
+			z-index: 2;
+			height: clamp(70px, 10vw, 100px); /* Mínimo 80px, máximo 120px, y dinámico en el medio */
+			overflow: hidden; /* Oculta cualquier contenido que se desborde */
+			display: flex; /* Para manejar contenido interno con flexbox */
+			align-items: center; /* Centra el contenido verticalmente */
+			background-color: rgba(0, 0, 0, 0.5); /* Fondo translúcido */
+		}
+
+		header img {
+			width: 100%; /* La imagen ocupa todo el ancho del header */
+			height: 100%; /* Ajusta su altura al header */
+			object-fit: cover; /* Recorta la imagen para llenar el espacio sin deformarse */
+			object-position: left center; /* Alinea la imagen al borde izquierdo, centrada verticalmente */
+			display: block; /* Elimina espacios extra */
+			margin: 0; /* Asegura que no haya margen extra */
+			padding: 0; /* Asegura que no haya padding extra */
+		}
+		
+        .chat-container {
+            display: flex;
+            height: 100vh; /* Altura completa */
+        }
+
+		.sidebar {
+			flex: 0 0 20%; /* 20% del ancho del contenedor principal */
+			background-color: rgba(51, 51, 51, 0.8);
+			color: #FFF;
+			padding: 10px;
+			overflow-y: auto;
+			min-width: 160px;
+			z-index: 10;
+		}
+
+        .sidebar h3 {
+            font-size: 16px;
+            border-bottom: 1px solid #FFC000;
+            padding-bottom: 5px;
+            margin-bottom: 10px;
+        }
+
+ 		.sidebar .file {
+			display: flex;
+			flex-direction: column; /* Alinear elementos en columna (vertical) */
+			align-items: center; /* Centrar los elementos */
+			background-color: rgba(255, 255, 255, 0.1);
+			padding: 0px;
+			border-radius: 5px;
+			margin-bottom: 10px;
+			cursor: pointer;
+		}
+
+        .sidebar .file:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .sidebar .file img {
+            width: 40px;
+            height: 40px;
+            margin-right: 10px;
+        }
+
+
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: transparent; /* Mantener el fondo transparente */
+            color: #FFC000; /* Amarillo corporativo para las letras del chat */
+            margin-top: 120px; /* Ajustar espacio por el encabezado */
+        }
+
+        .chat-display {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+			
+			position: relative;
+
+			
+			
+        }
+
+        .message {
+            margin: 10px 0;
+            padding: 10px 15px;
+            border-radius: 10px;
+            max-width: 95%; /* Limitar el ancho máximo */
+
+        }
+
+        .message.alumno {
+            background-color: rgba(0, 0, 0, 0.7); /* Más oscuro */
+            margin-left: 60%; /* Alineado a la derecha */
+            text-align: left;
+			word-break: break-word; /* Forzar salto de línea */
+			soverflow-wrap: break-word; /* Compatibilidad adicional */
+        }
+
+        .message.chat {
+            background-color: transparent; /* Totalmente transparente para los mensajes de la IA */
+            margin-left: 5%; /* Punto medio entre su posición actual y anterior */
+			margin-right: 5%; /* Nuevo margen derecho */
+            text-align: left; /* Texto alineado a la izquierda */
+        }
+
+        .message-container {
+            display: flex;
+            justify-content: flex-start; /* Mensajes de la IA alineados más a la izquierda */
+			max-width: 100%; /* Permite que el contenedor use todo el ancho disponible */
+			overflow: visible; /* Asegúrate de que no se oculte contenido */
+			word-wrap: break-word; /* Rompe palabras largas si es necesario */
+
+        }
+
+        .message-container.alumno {
+            justify-content: flex-end; /* Mensajes del usuario a la derecha */
+        }
+
+        .chat-input {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            background-color: rgba(0, 0, 0, 0.5); /* Fondo negro con 50% transparencia */
+            border-top: 1px solid #63666A; /* Borde gris corporativo */
+        }
+
+        .chat-input textarea {
+            flex: 1;
+            height: 1.5em; /* Altura inicial ajustada a una línea */
+            padding: 10px;
+            font-size: 14px; /* Ajustar tamaño de fuente */
+            font-family: "Segoe UI", sans-serif; /* Fuente de la ventana de chat */
+            color: #FFC000; /* Amarillo corporativo para el texto */
+            background-color: rgba(0, 0, 0, 0.7); /* Fondo oscuro para el campo de texto */
+            border: 1px solid #63666A; /* Borde gris corporativo */
+            border-radius: 8px; /* Extremos más cuadrados */
+            outline: none;
+            resize: none; /* Desactivar el redimensionamiento manual */
+            overflow-y: hidden; /* Ocultar barra de desplazamiento vertical */
+        }
+
+        .chat-input textarea::placeholder {
+            color: #63666A; /* Color gris claro para el texto del placeholder */
+        }
+
+        .chat-input button {
+            background-color: #EEB927;
+            color: #000;
+            border: none;
+            height: 31px; /* Igualar altura al cuadro de la barra de texto */
+            padding: 0 20px; /* Reducir padding vertical, mantener horizontal */
+            margin-left: 10px;
+            font-size: 14px; /* Ajustar tamaño de fuente del botón */
+            cursor: pointer;
+            border-radius: 8px; /* Botón más rectangular */
+            outline: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.3s ease; /* Transición para el hover */
+        }
+
+        .chat-input button:hover {
+            background-color: #F7D878; /* Color más claro para el hover */
+        }
+
+
+
+
+
+
+		/* Personalizar el scroll del área de conversación */
+		.chat-display {
+			overflow-y: auto; /* Aseguramos que haya scroll */
+		}
+
+		.chat-display::-webkit-scrollbar {
+			width: 10px; /* Ancho del scroll */
+		}
+
+		.chat-display::-webkit-scrollbar-track {
+			background: rgba(51, 51, 51, 0.8); /* Fondo gris translúcido */
+			border-radius: 5px;
+		}
+
+		.chat-display::-webkit-scrollbar-thumb {
+			background: rgba(255, 255, 255, 0.2); /* Gris claro translúcido */
+			border-radius: 5px; /* Bordes redondeados */
+		}
+
+		.chat-display::-webkit-scrollbar-thumb:hover {
+			background: rgba(255, 255, 255, 0.4); /* Gris más claro al pasar el ratón */
+		}
+
+		/* Personalizar el scroll del panel lateral */
+		.sidebar {
+			overflow-y: auto; /* Aseguramos que haya scroll */
+		}
+
+		.sidebar::-webkit-scrollbar {
+			width: 10px;
+		}
+
+		.sidebar::-webkit-scrollbar-track {
+			background: rgba(51, 51, 51, 0.8); /* Fondo gris translúcido */
+			border-radius: 5px;
+		}
+
+		.sidebar::-webkit-scrollbar-thumb {
+			background: rgba(255, 255, 255, 0.2); /* Gris claro translúcido */
+			border-radius: 5px;
+		}
+
+		.sidebar::-webkit-scrollbar-thumb:hover {
+			background: rgba(255, 255, 255, 0.4); /* Gris más claro al pasar el ratón */
+		}
+		
+		
+		
+		pre {
+			white-space: pre-wrap; /* Mantener saltos y ajustar contenido */
+			word-wrap: break-word; /* Evitar desbordes de palabras largas */
+			margin: 10px 0; /* Añadir separación vertical */
+			padding: 5px 10px; /* Espaciado interno para legibilidad */
+		}
+
+
+
+
+
+
+		.ia-message {
+			display: flex;
+			align-items: flex-start; /* Alinea el ícono en la parte superior */
+		}
+
+		.ia-icon {
+			width: 40px;  /* Tamaño del ícono */
+			height: auto;
+			margin-right: 10px; /* Espacio entre el ícono y el texto */
+			vertical-align: middle; /* Asegura que el ícono esté alineado con la base del texto */
+			margin-top: -15px; /* Ajusta manualmente si sigue habiendo desalineación */
+
+		}
+		.pensando-icono {
+			animation: pulso 1.2s infinite ease-in-out;
+			margin-top: -10px; /* ✅ Más bajo que el -15px general */
+		}
+
+		#image-modal {
+			display: none; /* Oculta el modal inicialmente */
+			position: fixed;
+			top: 0;
+			left: 0;
+			width: 100%;
+			height: 100%;
+			background: rgba(50, 50, 50, 0.95); /* Fondo negro translúcido */
+			z-index: 1000; /* Asegura que esté por encima de otros elementos */
+			justify-content: center; /* Centra horizontalmente el contenido */
+			align-items: center; /* Centra verticalmente el contenido */
+		}
+
+		#modal-image {
+			/*max-width: 90%;  Limita el ancho de la imagen */
+			/*max-height: 90%;  Limita la altura de la imagen */
+			
+			width: 90vw;
+			height: auto;
+			max-height: 90vh;
+			object-fit: contain;
+
+			border: 3px solid #FFC000; /* Borde amarillo corporativo */
+			border-radius: 10px; /* Bordes redondeados */
+		}
+
+
+		#preview-container {
+			margin-top: 10px;
+			
+
+		}
+
+		.preview-card {
+			display: flex; 
+			align-items: center;
+			border: 2px solid #FFC000; /* Borde amarillo corporativo */
+			border-radius: 8px;
+			padding: 5px;
+			max-width: 90%;
+			background-color: rgba(252, 252, 230, 0.3); /* Fondo negro translúcido */
+			box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3); /* Sombra ligera */
+			color: #FFC000; /* Texto amarillo corporativo */
+			text-decoration: none; /* Elimina el subrayado del enlace */
+			overflow-wrap: break-word; /* ✅ Rompe palabras largas */
+			word-break: break-word; /* ✅ Asegura saltos de línea */
+			box-sizing: border-box; /* ✅ Incluye padding y border en el width */
+			
+			height: 110px; /* Altura fija */
+			overflow: hidden; /* Oculta texto extra */
+			align-items: center; /* Mantiene centrado */
+
+		}
+		
+		/* Tarjeta específica para Google Slides sin altura fija */
+		.preview-card-slides {
+			display: flex;
+			flex-direction: column;
+			border: 2px solid #FFC000;
+			border-radius: 8px;
+			padding: 5px;
+			max-width: 90%;
+			background-color: rgba(252, 252, 230, 0.3);
+			box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+			color: #FFC000;
+			text-decoration: none;
+			overflow-wrap: break-word;
+			word-break: break-word;
+			box-sizing: border-box;
+			/* SIN height fija */
+			overflow: visible; /* Permite que el contenido se expanda */
+		}
+
+		.preview-card-slides:hover {
+			border: 1px solid #FFC000;
+			transition: all 0.1s ease;
+			cursor: pointer;
+		}
+
+		
+		
+		
+		.cuerpo-correo .preview-card {
+		  max-width: 90% !important; /* Igual que enlaces */
+		  margin: 5px 0; /* Espacio vertical */
+		}
+
+		.cuerpo-correo .preview-card img{
+			max-width: 120px !important;
+			height: auto;
+			border-radius: 4px;
+			margin-right: 10px;
+
+		}
+
+		.preview-card img{
+			max-width: 120px;
+			height: auto;
+			border-radius: 4px;
+			margin-right: 10px;
+		}
+
+		#slides-modal iframe {
+		  border: 3px solid #FFC000 !important; /* borde amarillo corporativo */
+		  border-radius: 10px !important;       /* bordes redondeados */
+		}
+
+		.preview-content {
+			display: flex;
+			flex-direction: column;
+			flex: 1; /* Ocupa espacio restante */
+			min-width: 0; /* Permite shrink */
+			padding-left: 10px;
+		}
+
+		.preview-title {
+			font-size: 16px;
+			font-weight: bold;
+			color: #1a73e8;
+			text-decoration: none;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			margin-bottom: 2px;
+			flex-shrink: 0;
+		}
+
+
+		
+		
+		.attachments-section a {
+			color: #CCCCCC !important;
+		}
+
+
+		.preview-title:hover {
+			text-decoration: underline;
+		}
+
+		.preview-description {
+			font-size: 14px;
+			color: #666;
+			margin: 5px 0;
+			text-decoration: none;
+		    flex: 1; /* Ocupa resto */
+		    display: -webkit-box;
+			-webkit-line-clamp: 2;
+			-webkit-box-orient: vertical;
+			overflow: hidden;
+			font-size: 14px;
+		}
+
+		.preview-domain {
+			font-size: 12px;
+			color: #999;
+			text-decoration: none;
+			
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			flex-shrink: 0;
+			
+			
+		}
+		
+		
+		
+		.file {
+			position: relative; /* Necesario para posicionar el ícono */
+			display: flex; /* Flexbox para centrar la imagen */
+			align-items: center; /* Centrar verticalmente */
+			justify-content: center; /* Centrar horizontalmente */
+			padding: 0; /* Eliminar padding no deseado */
+			margin: 0; /* Asegurar que no haya márgenes en el contenedor */
+		}
+
+		.file img {
+			display: block; /* Evitar espacios extra causados por imágenes inline */
+			max-width: 100%; /* Asegurar que la imagen no se desborde del contenedor */
+			height: auto; /* Mantener proporciones de la imagen */
+			margin: 0 !important; /* Sobrescribe cualquier margen existente */
+			padding: 0; /* Eliminar padding interno */
+		}
+
+		.file .mail-icon {
+			position: absolute;
+			top: 0px; /* Ajustado para que toque el borde superior */
+			right: 5px; /* Espacio desde el borde derecho */
+			width: auto; /* Mantener proporciones sin forzar el ancho */
+			max-width: 25px; /* Tamaño máximo del ícono */
+			height: auto; /* Mantener proporciones */
+			max-height: 25px; /* Tamaño máximo para evitar desbordes */
+			object-fit: contain; /* Ajusta el ícono sin distorsión */
+			cursor: pointer; /* Cambiar cursor al pasar por el ícono */
+			z-index: 25; /* Asegurar que el ícono esté visible */
+		}
+		
+		.file .mail-icon:hover {
+			filter: brightness(1.5); /* Hace el ícono más brillante */
+			transform: scale(1.1); /* Aumenta ligeramente el tamaño */
+			transition: all 0.2s ease; /* Animación suave */
+			cursor: pointer; /* Asegura que el cursor sea de puntero */
+		}
+		
+
+
+		.enlaces-section {
+ 			flex-direction: column; /* Asegura que las tarjetas se coloquen en una columna */ 
+		}
+
+		.enlaces-section a {
+			word-break: break-word; /* Ajusta texto largo */
+			overflow-wrap: anywhere; /* Evita desbordes de texto */
+			margin-bottom: 10px; /* Añade espacio entre enlaces si no usas gap */
+		}	
+		
+		
+		.cuerpo-correo {
+
+			background-color: #f2ce79; /* Fondo gris claro */
+			border-radius: 8px; /* Bordes redondeados */
+			padding: 20px; /* Espaciado interno */
+ 			color: #000; /* Texto negro */
+			word-wrap: break-word; /* Evita desbordes */
+<!-- 			word-break: break-word;
+ -->			overflow: hidden; 
+			transform: scale(1);
+			transform-origin: top left; /* Mantiene el origen de escala en la esquina superior izquierda */
+		}
+		
+		.cuerpo-correo img {
+			max-width: 100% !important; 
+			height: auto; /* Mantén la proporción de la imagen */
+			display: inline-block; /* Evita márgenes laterales causados por imágenes inline */
+			object-fit: contain; /* Asegura que el contenido se ajuste sin deformarse */
+		}
+
+
+		.cuerpo-correo img:hover,
+		.preview-card:hover{
+			border: 1px solid #FFC000; /* Borde amarillo corporativo */
+			transition: all 0.1s ease; 
+			cursor: pointer; /* Cambia el cursor a una mano */
+		}
+
+
+		.cuerpo-correo table {
+			width: auto;
+			max-width: 80%;
+			border-collapse: collapse;
+		}
+
+
+
+		.cuerpo-correo th, 
+		.cuerpo-correo td {
+			padding: inherit; /* Mantiene el padding original */
+			border: 1px solid black;
+			text-align: inherit; /* Usa la alineación original */
+			font-size: inherit; /* Usa el tamaño de fuente original */
+			
+		}
+
+		
+		.nav-button {
+		    position: absolute;
+			font-size: 35px; /* Tamaño grande para las flechas */
+			background-color: rgba(0, 0, 0, 0.1); /* Fondo oscuro con algo de transparencia */
+			color: #FFC000; /* Color amarillo corporativo */
+			border: none;
+			padding: 10px;
+			cursor: pointer;
+			display: flex;
+			justify-content: center;
+			align-items: center;
+			width: 50px; /* Ancho fijo */
+			height: 50px; /* Alto fijo */
+			border-radius: 50%; /* Forma circular */
+			transition: transform 0.3s ease, background-color 0.3s ease; /* Animaciones */
+		}
+
+		.nav-button:hover {
+			transform: scale(1.2); /* Aumenta el tamaño al pasar el mouse */
+			background-color: rgba(0, 0, 0, 0.7); /* Fondo más oscuro cuando se pasa el mouse */
+		}
+
+		#prev-button {
+			left: 5px; /* Separación para la flecha de la izquierda */
+		}
+
+		#next-button {
+			right: 5px; /* Separación para la flecha de la derecha */
+		}
+	
+		
+		
+		
+		
+		
+		
+		
+		
+		
+		/*_______________________________________________________________________________*/
+		
+		/* Solo se modifica lo necesario para el login */
+        
+        /* Fondo oscuro para bloquear el chat */
+		#overlay {
+			position: fixed;
+			top: 0;
+			left: 0;
+			width: 100%;
+			height: 100%;
+			background-color: rgba(0, 0, 0, 0.8); /* Más oscuro */
+			z-index: 9999;
+			display: flex;
+			justify-content: center;
+			align-items: center;
+		}
+
+        /* Formulario de login */
+		/* Encapsular todo dentro de #login-container */
+		#login-container {
+			background: rgba(20, 20, 20, 0.85); /* Color oscuro con transparencia */
+			padding: 20px;
+			border-radius: 8px;
+			box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+			text-align: left;
+			position: relative;
+			z-index: 10000;
+			width: auto;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			border: 1px solid #FFC000;
+
+		}
+
+		/* Asegurar que solo los inputs dentro de #login-container se ven afectados */
+		#login-container input {
+			background-color: rgba(255, 192, 0, 0.2);
+			border: 1px solid #FFC000;
+			color: #FFC000;
+			width: 250px;
+			padding: 8px;
+			margin-bottom: 10px;
+		}
+
+		/* Encapsular el estilo del botón del login para que no afecte a otros */
+		#login-container button{
+		  background-color:#FFC000;
+		  color:black;
+		  font-weight:normal;
+		  border:none;
+		  padding:10px 20px;
+		  cursor:pointer;
+		  border-radius:4px;
+		  width:100%;
+
+		  position: relative;      /* necesario para posicionar el ✓ dentro */
+		  display:flex;
+		  align-items:center;      /* centra vertical */
+		  justify-content:center;  /* centra el texto */
+		}
+		
+		
+		
+		#login-container button:hover {
+			background-color: #d9a600;
+		}
+		
+		/* Check de login al lado del texto del botón */
+		#login-ok{
+		  position:absolute;
+		  right:14px;
+		  top:50%;
+
+		  opacity:0;
+		  visibility:hidden;
+		  pointer-events:none;
+
+		  color:#22c55e;      /* verde */
+		  font-size:20px;     /* más grande */
+		  font-weight:700;    /* más “check” */
+		  line-height:1;
+		  text-shadow:0 0 2px rgba(0,0,0,.45);
+
+		  transform:translateY(-50%) scale(0.6);
+		  transform-origin:center;
+		  transition:opacity 180ms ease, transform 180ms ease, visibility 0s linear 180ms;
+		}		
+		
+		#login-ok.login-ok--show{
+		  opacity:1;
+		  visibility:visible;
+		  transform:translateY(-50%) scale(1);
+		  transition-delay:0s;
+		}		
+		
+		@keyframes loginOkPop{
+		  0%   { transform: scale(0.6); }
+		  60%  { transform: scale(1.18); }
+		  100% { transform: scale(1); }
+		}
+
+
+		/* Encapsular el estilo de los labels dentro del login */
+		#login-container label {
+			font-weight: normal;
+			display: block;
+			color: #FFC000;
+		}
+				
+		
+		#login-container #login-error {
+			color: red;
+			display: none;
+			font-weight: bold;
+			margin-top: 10px;
+		}
+				
+		/* Barra del encabezado */
+		#header {
+			position: fixed;
+			top: 0;
+			right: 0;
+			/* width: 15%; /* 25% del ancho de la pantalla */
+			height: 50px; /* Altura fija */
+			background-color: rgba(20, 20, 20, 0.5); /* Transparente con opacidad */
+			display: flex;
+			justify-content: flex-end;
+			align-items: center;
+			padding: 10px;
+			z-index: 1000;
+			border-bottom-left-radius: 15px; /* Esquinas redondeadas en la parte izquierda */
+		}
+
+		/* Mensaje de bienvenida */
+		#welcome-message {
+			color: #FFC000; /* Amarillo corporativo */
+			font-size: 16px;
+			font-weight: normal;
+			padding-left: 10px;
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			max-width: 100%;	
+			text-align: right;		
+			margin-right: 8px; /* Ajusta a tu gusto */			
+		}
+
+		/* Botón de cerrar sesión más estrecho */
+		#logout-btn {
+			background-color: #FFC000; /* Amarillo corporativo */
+			border: none;
+			padding: 8px; /* Más estrecho */
+			cursor: pointer;
+			border-radius: 5px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			width: 40px; /* Más estrecho */
+			height: 40px;
+			margin-right: 10px; /* Espacio entre el botón y el borde derecho */
+		}
+
+		/* Icono de encendido */
+		#logout-icon {
+			width: 20px;
+			height: 20px;
+		}
+
+		/* Cambio de color al pasar el ratón */
+		#logout-btn:hover {
+			background-color: #d9a600; /* Amarillo más oscuro */
+		}
+
+		.scroll-container {
+			display: flex;
+			justify-content: center; /* Centra el botón horizontalmente */
+			margin-bottom: 25px; /* Espacio entre el botón y el campo de entrada */
+		}
+
+		#scroll-to-top {
+			display: none; /* Oculto por defecto */
+			font-size: 24px; /* Tamaño del icono */
+			width: 50px; /* Ancho del botón */
+			height: 50px; /* Alto del botón */
+			border-radius: 50%; /* Forma redonda */
+			background-color: rgba(0,0,0,0.7); 
+			color: #FFC000;
+			border: none;
+			cursor: pointer;
+			transition: transform 0.2s ease;
+		}
+
+		#scroll-to-top:hover {
+			transform: scale(1.1); /* Efecto de agrandado al pasar el mouse */
+		}
+
+		/* 🔘 Estilo del botón flotante de limpiar chat */
+		#limpiar-chat-btn {
+			position: fixed;
+			bottom: 100px;
+			right: 1%;
+			z-index: 100;
+			background-color: rgba(0, 0, 0, 0.7);
+			color: #FFC000;
+			border: none;
+			border-radius: 10px;
+			padding: 3px 3px;
+			font-size: 14px;
+			cursor: pointer;
+			font-family: 'Segoe UI', sans-serif;
+			transition: transform 0.2s ease, background-color 0.2s ease;
+			width: 5%;
+			max-width: 200px;
+			min-width: 80px;
+			white-space: nowrap !important;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 6px;
+		}
+		#limpiar-chat-btn:hover {
+			transform: scale(1.05);
+			background-color: rgba(0, 0, 0, 0.85);
+		}
+
+
+		@keyframes pulso {
+		  0%, 100% { transform: scale(1); }
+		  50% { transform: scale(1.1); }
+		}
+
+		.pensando-icono {
+		  animation: pulso 1.2s infinite ease-in-out;
+		}
+		
+		.puntos::after{
+			content: "...";
+			display: inline-block;
+			overflow: hidden;
+			vertical-align: bottom;
+			width: 0;
+			animation: puntos 1.2s steps(4, end) infinite;
+		}
+
+		@keyframes puntos{
+			to { width: 1.2em; }
+		}
+
+		
+		#ultimo-correo-btn {
+			position: fixed;
+			bottom: 150px;
+			right: 1%; /* Separación lateral */
+			z-index: 100;
+			background-color: rgba(0, 0, 0, 0.7);
+			color: #FFC000;
+			border: none;
+			border-radius: 10px;
+			padding: 3px 3px;
+			font-size: 14px;
+			cursor: pointer;
+			font-family: 'Segoe UI', sans-serif;
+			transition: transform 0.2s ease, background-color 0.2s ease;
+			width: 5%; /* Botón ocupa un 15% del ancho de la ventana */
+			max-width: 200px; /* Límite superior opcional */
+			min-width: 80px;  /* Límite inferior opcional */
+			white-space: nowrap !important;
+		}
+		#ultimo-correo-btn:hover {
+			transform: scale(1.05);
+			background-color: rgba(0, 0, 0, 0.85);
+		}
+		
+		
+		
+		
+	</style>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/autosize.js/4.0.2/autosize.min.js"></script>
+</head>
+<body>
+    <header>
+		<img src="imagenes/encabezado4.png" alt="Encabezado">    </header>
+    <div class="chat-container">
+        <div class="sidebar">
+            <h3>Archivos Relacionados</h3>
+        </div>
+		<div class="chat-area">
+			<div class="chat-display" id="chat-display">
+				<div id="preview-container"></div>
+			</div>
+			
+			<!-- Botón de scroll arriba -->
+			<div class="scroll-container">
+				<button id="scroll-to-top" class="nav-button">↑</button>
+			</div>
+
+			<div class="chat-input">
+				<textarea id="chat-input" placeholder="Escribe tu mensaje aquí..."></textarea>
+				<button id="send-button">Enviar</button>
+			</div>
+		</div>
+    </div>
+
+
+	<!-- Fondo oscuro que bloquea todo hasta que se haga login -->
+	<div id="overlay">
+		<!-- Formulario de Login centrado -->
+		<div id="login-container">
+			<h2>Iniciar Sesión</h2>
+			<form id="login-form">
+				<div>
+					<label for="username">Nombre de Usuario:</label>
+					<input type="text" id="username" name="usuario" required>
+				</div>
+				<div>
+					<label for="password">Contraseña:</label>
+					<input type="password" id="password" name="contraseña" required>
+				</div>
+
+				<button type="submit" autofocus>Iniciar sesión <span id="login-ok">✓</span></button>
+			</form>
+
+			<p id="login-error" style="color: red; display: none;">Usuario o contraseña incorrectos.</p>
+		</div>
+	</div>
+
+
+
+	<div id="header">
+		<span id="welcome-message">Bienvenido! </span>
+		<button id="logout-btn" onclick="cerrarSesion()">
+			<svg id="logout-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+				<path d="M12 3v7"></path>  
+				<path d="M16.24 7.76a7 7 0 1 1-8.48 0"></path>
+			</svg>
+		</button>
+	</div>
+	
+	
+		
+	
+	
+	<script>
+		let historialEstructurado = [];
+		let usuarioActivo = null;
+		let tipoNavegacion = performance.navigation.type;
+		let currentIndex = null;
+		let allImages = [];
+		
+		let consultaEnCurso = false;
+
+
+
+		// `canciones` forma parte de la estructura de correo y se procesa como JSON.
+		// Todavía no hay búsqueda/filtro específico: aquí solo se valida y representa
+		// el contenido recibido para que el campo no quede fuera del flujo de resultados.
+		const correosFieldsOrder = ["correo_id", "nombre", "email", "fecha", "cuerpo", "etiquetas", "canciones", "enlaces"];
+
+		const servidor = "https://aulaelectrica.com/SERVIDOR.php";
+
+		const chatDisplay = document.getElementById('chat-display');
+		const chatInput = document.getElementById('chat-input');
+		const sendButton = document.getElementById('send-button');
+
+		window.onload = () => {
+			fetch("ping_simple.php")
+			.then(() => console.log("🔥 Servidor activado"))
+			.catch(() => console.warn("⚠️ No se pudo activar servidor"));
+
+
+			  const navType = performance.getEntriesByType("navigation")[0]?.type;
+
+			  // Si no es recarga ni back/forward Y la pestaña no estaba marcada como activa
+			  if (navType !== "reload" && navType !== "back_forward" && !sessionStorage.getItem("pestana_abierta")) {
+				// 🧹 Limpiar contenido guardado
+				localStorage.removeItem("historial_chat");
+				localStorage.removeItem("panel_lateral");
+
+				// 🔒 Logout automático
+				fetch("https://aulaelectrica.com/SERVIDOR.php", {
+				  method: "POST",
+				  headers: { "Content-Type": "application/json" },
+				  body: JSON.stringify({ modo: "logout" })
+				}).then(() => console.log("🔒 Logout automático por pestaña nueva/cerrada"));
+			  }
+
+			  // ✅ Marcar la pestaña como activa para evitar repetir
+			  sessionStorage.setItem("pestana_abierta", "true");
+
+
+		
+			// 🧹 Limpieza visual inicial
+			chatDisplay.innerHTML = '';
+			document.querySelector('.sidebar').innerHTML = '<h3>Archivos Relacionados</h3>';
+
+			// 🔐 Verificar sesión activa
+			fetch("https://aulaelectrica.com/SERVIDOR.php", {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ modo: "verificar_sesion" })
+			})
+			.then(response => response.json())
+			.then(data => {
+				if (data.usuario) {
+					// ✅ Ocultar login
+					document.getElementById('overlay').style.display = 'none';
+					document.getElementById('login-container').style.display = 'none';
+					chatInput.focus();
+
+
+					// 💾 Guardar datos de sesión
+					usuarioActivo = data;
+					window.rolUsuario = data.acceso_seccion;
+
+					// 👤 Mostrar nombre del usuario arriba (sin mensaje IA)
+					document.getElementById('welcome-message').textContent =
+						`¡Hola ${data.nombre || data.usuario}!`;
+
+					// 🔁 Restaurar historial estructurado
+					const historial = JSON.parse(localStorage.getItem('historial_chat') || '[]');
+					historial.forEach(item => {
+						if (item.tipo === "usuario") {
+							mostrarMensajeUsuario(item.texto, chatDisplay);
+						} else if (item.tipo === "ia") {
+							displayIAMessage(item.texto);
+						} else if (item.tipo === "resultado") {
+							const contenedor = document.createElement('div');
+							contenedor.classList.add('message', 'respuesta');
+
+							const mensajeCorreo = document.createElement('div');
+							mensajeCorreo.classList.add('message', 'chat');
+							mensajeCorreo.id = item.datos.correo_id;
+
+							procesarCampos(item.datos, correosFieldsOrder, mensajeCorreo);
+							contenedor.appendChild(mensajeCorreo);
+							chatDisplay.appendChild(contenedor);
+						}
+					});
+
+					// 📂 Restaurar panel lateral si existe
+					const panel = localStorage.getItem('panel_lateral');
+					if (panel) {
+						document.querySelector('.sidebar').innerHTML = panel;
+					}
+				}
+			})
+			.catch(error => console.error('Error al verificar la sesión:', error));
+
+			// 📷 Cierre del modal de imagen
+			const modal = document.getElementById('image-modal');
+			modal.addEventListener('click', () => {
+				modal.style.display = 'none';
+				document.getElementById('modal-image').src = '';
+			});
+			
+			
+			//Cierre modal de Google Slides
+			const slidesModal = document.getElementById("slides-modal");
+			slidesModal.addEventListener("click", (event) => {
+				if (event.target === slidesModal) {
+					slidesModal.style.display = "none";
+					slidesModal.innerHTML = '';
+				}
+			});
+			
+			
+			
+
+			// Ajustes visuales
+			ajustarEncabezado();
+
+			// Si el login está visible, NO enfoques el chat (está detrás del overlay)
+			const overlay = document.getElementById('overlay');
+			const overlayVisible = overlay && getComputedStyle(overlay).display !== 'none';
+
+			if (overlayVisible) {
+			  document.querySelector('#login-form button[type="submit"]')?.focus();
+			} else {
+			  chatInput.focus();
+			}
+			
+			
+			
+			// 🗑️ Botón limpiar chat (sin cambios)
+			document.getElementById("limpiar-chat-btn").addEventListener("click", () => {
+				borrarHistorial();
+				document.getElementById('chat-display').innerHTML = '<div id="preview-container"></div>';
+				document.querySelector('.sidebar').innerHTML = '<h3>Archivos Relacionados</h3>';
+
+				if (usuarioActivo) {
+					mostrarBienvenida(usuarioActivo);  // ✅ Aquí sí se muestra nombre + IA
+				}
+				chatInput.focus();
+			});
+			
+			// ▶️ Evento del botón "último correo"
+			document.getElementById("ultimo-correo-btn").addEventListener("click", () => {
+				if (consultaEnCurso) return;
+				consultaEnCurso = true;
+
+				mostrarAnimacionPensando();
+
+				let sqlBase = "SELECT correos.correo_id, correos.nombre, correos.email, correos.fecha, correos.cuerpo, correos.cuerpo_txt_formateado, correos.etiquetas, correos.canciones, correos.enlaces, correos.numero_archivos_adjuntos ";
+				if (window.rolUsuario === 'profesor') {
+					sqlBase += "FROM correos ";
+				} else {
+					sqlBase += "FROM correos_permitidos JOIN correos USING (correo_id) ";
+				}
+				sqlBase += "ORDER BY DATETIME(correos.fecha) DESC LIMIT 1;";
+
+				fetch("https://aulaelectrica.com/SERVIDOR.php", {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({
+						modo: "execute_query",
+						sql_query: sqlBase,
+						tiene_correo_id_original: true
+					})
+				})
+				.then(res => res.json())
+				.then(data => {
+					const pensando = document.getElementById("pensando-mensaje");
+					if (pensando) pensando.remove();
+
+					ProcesarPaqueteEnChat(data);
+				})
+				.finally(() => {
+					consultaEnCurso = false;
+				});
+			});
+
+			
+		  // ⚠️ Solo al final del window.onload
+		  window.addEventListener("beforeunload", function () {
+			if (tipoNavegacion !== 1 && tipoNavegacion !== 2) {
+			  localStorage.removeItem("historial_chat");
+			  localStorage.removeItem("panel_lateral");
+			}
+		  });
+			
+		};
+
+
+		function mostrarAnimacionPensando() {
+			const mensaje = document.createElement("div");
+			mensaje.classList.add("message", "chat");
+			mensaje.id = "pensando-mensaje";
+
+			mensaje.innerHTML = `
+				<div class="ia-message">
+					<img src="imagenes/1LIGHT SOLO PUA.png" class="ia-icon pensando-icono">
+					<span>Recopilando la información, un momento<span class="puntos"></span></span>
+				</div>
+			`;
+
+			chatDisplay.appendChild(mensaje);
+			chatDisplay.scrollTop = chatDisplay.scrollHeight;
+		}
+
+
+
+
+		// Función para ver si el nombre de un archivo corresponde a un archivo de imagen
+		function esImagen(nombreArchivo) {
+			const extensionesValidas = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'];
+			const extension = nombreArchivo.split('.').pop().toLowerCase(); // Obtener la extensión en minúsculas
+			return extensionesValidas.includes(extension); // Verificar si la extensión es válida
+		}
+
+
+		// Función para limpiar el panel lateral
+		function limpiarPanelLateral() {
+			const panelLateral = document.querySelector('.sidebar');
+			panelLateral.innerHTML = '<h3>Archivos Relacionados</h3>';  // Resetea el contenido al encabezado
+		}
+					
+
+
+					
+					
+		function actualizarPanelLateral(attachments, result) {
+//			console.log('Recibiendo en actualizarPanelLateral:', attachments, result);
+			
+			const panelLateral = document.querySelector('.sidebar');
+			const archivosExistentes = Array.from(panelLateral.querySelectorAll('.file'));
+
+			// 🔹 Asignar la fecha correcta a cada adjunto antes de ordenarlo
+			attachments.forEach(adj => {
+				adj.fecha_correo = result?.fecha || ""; 
+			});
+
+			attachments.forEach(adj => {
+//				console.log(`📂 ${adj.nombre_archivo} -> ${adj.fecha_correo}`);
+
+				const yaExiste = archivosExistentes.some(fileElement => {
+					const nombreExistente = fileElement.querySelector('span')?.textContent.trim();
+					return nombreExistente === adj.nombre_archivo;
+				});
+
+				if (!yaExiste) {
+					const archivoDiv = document.createElement('div');
+					archivoDiv.classList.add('file');
+					archivoDiv.style.padding = '10px';
+					archivoDiv.style.border = '1px solid #FFC000';
+					archivoDiv.style.borderRadius = '5px';
+					archivoDiv.style.marginBottom = '10px';
+					archivoDiv.style.textAlign = 'center';
+					archivoDiv.style.cursor = 'pointer';
+					archivoDiv.setAttribute('data-fecha', adj.fecha_correo);
+
+					if (adj.correo_id) {
+						archivoDiv.setAttribute('data-correo-id', adj.correo_id);
+					} else {
+						console.warn(`El adjunto no tiene correo_id:`, adj);
+					}
+
+					const nombreArchivo = document.createElement('span');
+					nombreArchivo.textContent = adj.nombre_archivo;
+					nombreArchivo.style.fontSize = '14px';
+					nombreArchivo.style.color = '#FFC000';
+					nombreArchivo.style.display = 'block';
+					archivoDiv.appendChild(nombreArchivo);
+
+					// 📌 Mostrar fecha debajo del archivo
+					if (adj.fecha_correo) {
+						const fechaCorreo = document.createElement('div');
+						fechaCorreo.textContent = `${formatearFecha(adj.fecha_correo)}`;
+						fechaCorreo.style.fontSize = '12px';
+						fechaCorreo.style.color = '#CCC';
+						archivoDiv.appendChild(fechaCorreo);
+					} else {
+						console.warn(`❌ No se encontró fecha para el archivo: ${adj.nombre_archivo}`);
+					}
+
+					const mailIcon = document.createElement('img');
+					mailIcon.src = 'imagenes/sobre.png';
+					mailIcon.alt = 'Ir al correo';
+					mailIcon.classList.add('mail-icon');
+
+					mailIcon.addEventListener('click', (event) => {
+						event.stopPropagation();
+						const correoId = archivoDiv.getAttribute('data-correo-id');
+//						console.log(`Buscando mensaje con ID: ${correoId}`);
+						const correoElement = document.getElementById(correoId);
+						if (correoElement) {
+							correoElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+//							console.log(`Desplazado al correo con ID: ${correoId}`);
+						} else {
+							console.error(`No se encontró el correo con ID: ${correoId}`);
+						}
+					});
+
+					archivoDiv.appendChild(mailIcon);
+
+					// 🔍 Buscar su posición correcta en el panel lateral
+					let insertado = false;
+					const archivosEnPanel = Array.from(panelLateral.querySelectorAll('.file'));
+
+					for (let i = 0; i < archivosEnPanel.length; i++) {
+						let fechaExistente = archivosEnPanel[i].getAttribute('data-fecha');
+						if (fechaExistente && new Date(adj.fecha_correo) > new Date(fechaExistente)) {
+							panelLateral.insertBefore(archivoDiv, archivosEnPanel[i]);
+							insertado = true;
+							break;
+						}
+					}
+
+					// 📌 Si no encontró una posición adecuada, lo pone al final
+					if (!insertado) {
+						panelLateral.appendChild(archivoDiv);
+					}
+
+					// 📌 Manejo de miniaturas para PDF e imágenes
+					if (adj.nombre_archivo.endsWith('.pdf')) {
+						const miniaturaPDF = document.createElement('img');
+						miniaturaPDF.src = `https://aulaelectrica.com/miniatura_pdf.php?archivo_id=${adj.archivo_id}`;
+						miniaturaPDF.alt = 'Vista previa PDF';
+						miniaturaPDF.style.width = '100%';
+						miniaturaPDF.style.height = 'auto';
+						miniaturaPDF.style.borderRadius = '5px';
+
+						archivoDiv.addEventListener('click', () => {
+							const pdfModal = document.getElementById('pdf-modal');
+							const pdfFrame = document.getElementById('modal-pdf');
+							
+							//SUSTITUCION DE previsualizar_archivo.PHP PARA EL HOSTING
+							pdfFrame.src = `https://aulaelectrica.com/previsualizar_archivo.php?archivo_id=${adj.archivo_id}#zoom=150`;
+							pdfModal.style.display = 'flex';
+						});
+
+
+						archivoDiv.appendChild(miniaturaPDF);
+					} else if (esImagen(adj.nombre_archivo)) {
+						const imagenPrevia = document.createElement('img');
+						
+						// SUSTITUCION POR COMANDO PARA HOSTING
+						imagenPrevia.src = `https://aulaelectrica.com/previsualizar_archivo.php?archivo_id=${adj.archivo_id}&nocache=${Date.now()}`;
+
+						imagenPrevia.loading = "lazy";
+
+						imagenPrevia.alt = adj.nombre_archivo;
+						imagenPrevia.style.width = '100%';
+						imagenPrevia.style.height = 'auto';
+						imagenPrevia.style.objectFit = 'contain';
+						imagenPrevia.style.borderRadius = '5px';
+
+						imagenPrevia.addEventListener('click', () => {
+							openModalWithImage(imagenPrevia);
+						});
+
+						archivoDiv.appendChild(imagenPrevia);
+					} else {
+					  archivoDiv.title = "Haz clic para descargar y abrir el archivo con tu programa habitual";
+					  archivoDiv.addEventListener('click', () => {
+						window.location.href = `https://aulaelectrica.com/descargar_archivo.php?archivo_id=${adj.archivo_id}`;
+					  });
+					}
+
+				} else {
+//					console.log(`Archivo duplicado omitido: ${adj.nombre_archivo}`);
+				}
+			});
+			// 💾 Guardar el contenido actual del panel lateral (sidebar) en sessionStorage para restaurarlo si el usuario recarga o retrocede
+			sessionStorage.setItem('panel_lateral', document.querySelector('.sidebar')?.innerHTML || '');
+
+			console.log("🔍 Orden de archivos después de insertar:");
+
+		}
+
+
+
+
+
+
+
+
+		function insertarArchivoOrdenado(archivoDiv, fechaArchivo) {
+			const panelLateral = document.querySelector('.sidebar');
+			const archivosEnPanel = Array.from(panelLateral.querySelectorAll('.file'));
+
+			// 🔍 Buscar dónde insertarlo
+			let insertado = false;
+			for (let i = 0; i < archivosEnPanel.length; i++) {
+				let fechaExistente = archivosEnPanel[i].getAttribute('data-fecha');
+				if (fechaExistente && new Date(fechaArchivo) > new Date(fechaExistente)) {
+					panelLateral.insertBefore(archivoDiv, archivosEnPanel[i]);
+					insertado = true;
+					break;
+				}
+			}
+
+			// 📌 Si no se encontró un lugar, se inserta al final
+			if (!insertado) {
+				panelLateral.appendChild(archivoDiv);
+			}
+		}
+
+
+
+
+
+
+
+		// Función para formatear la fecha en un formato más legible
+		function formatearFecha(fechaOriginal) {
+			const fecha = new Date(fechaOriginal);
+			return fecha.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+		}
+
+
+
+
+
+
+		function displayIAMessage(text, appendToChat = true, showIcon = true) {
+			const message = document.createElement('div');
+			message.classList.add('message', 'chat');
+
+			if (showIcon) {
+				message.innerHTML = `<img src="imagenes/LIGHT SOLO PUA.png" class="ia-icon"> <span>${text}</span>`;
+			} else {
+				message.innerHTML = `<span>${text}</span>`;
+			}
+
+			const span = message.querySelector("span");
+			displayWordsProgressively(span, text);
+
+			if (appendToChat) {
+				chatDisplay.appendChild(message);
+				chatDisplay.scrollTop = chatDisplay.scrollHeight;
+			}
+
+
+			// 💾 Guardar historial actualizado
+			guardarHistorial("ia", text);
+
+		}
+				
+		
+		function displayWordsProgressively(container, text, speed = 50) {
+			const tempContainer = document.createElement("div");
+			tempContainer.innerHTML = text;
+			const nodes = Array.from(tempContainer.childNodes);
+			container.innerHTML = "";
+
+			let nodeIndex = 0;
+
+			function renderNextNode() {
+				if (nodeIndex < nodes.length) {
+					const currentNode = nodes[nodeIndex];
+					if (currentNode.nodeType === Node.TEXT_NODE) {
+						const words = currentNode.textContent.split(" ");
+						let wordIndex = 0;
+
+						function renderNextWord() {
+							if (wordIndex < words.length) {
+								container.innerHTML += (wordIndex > 0 ? " " : "") + words[wordIndex];
+								wordIndex++;
+
+								// Mover el scroll después de cada palabra
+								chatDisplay.scrollTop = chatDisplay.scrollHeight;
+
+								setTimeout(renderNextWord, speed);
+							} else {
+								nodeIndex++;
+								renderNextNode();
+							}
+						}
+
+						renderNextWord();
+					} else {
+						container.appendChild(currentNode.cloneNode(true));
+						nodeIndex++;
+
+						// Mover el scroll después de agregar el nodo completo
+						chatDisplay.scrollTop = chatDisplay.scrollHeight;
+
+						setTimeout(renderNextNode, speed);
+					}
+				}
+			}
+
+			renderNextNode();
+		}
+
+
+
+
+
+		function formatearCuerpoHTML(html) {
+			// === 1. Depuración: Mostrar el HTML recibido === //
+//			console.log("[Depuración] HTML original recibido:", html);
+
+			// === 2. Limpiar listas de asteriscos y numeraciones === //
+			html = html.replace(/>\*\s*/g, '>');
+			html = html.replace(/<li[^>]*?>\d+\.\s*/g, '<li>');
+
+			// === 3. Crear contenedor temporal === //
+			const tempDiv = document.createElement('div');
+			tempDiv.innerHTML = html;
+
+			// === 4. Ajustar visual de tablas === //
+			tempDiv.querySelectorAll('table').forEach(table => {
+				table.style.width = table.getAttribute("width") || 'auto';
+				//table.style.maxWidth = '100%';
+				table.style.borderCollapse = 'collapse';
+				table.querySelectorAll('td, th').forEach(cell => {
+					if (!cell.hasAttribute('bgcolor') && !cell.style.backgroundColor) {
+						cell.style.backgroundColor = 'white';
+					}
+					// Evitar ruptura de palabras en celdas
+					cell.style.wordBreak = 'normal';
+					cell.style.overflowWrap = 'normal';
+					cell.style.whiteSpace = 'normal';
+				});
+			});
+
+			// === 5. Depuración: Mostrar imágenes antes de corrección === //
+			const imagenesAntes = tempDiv.querySelectorAll('img');
+//			console.log(`[Depuración] Imágenes encontradas antes de corrección: ${imagenesAntes.length}`);
+//			imagenesAntes.forEach(img => console.log("Antes →", img.src));
+
+			// === 6. Corregir <img> con src en formato {id}-nombre === //
+			tempDiv.querySelectorAll('img[src]').forEach(img => {
+				const match = img.getAttribute('src').match(/\{(\d+)\}-/);
+				if (match) {
+					const archivo_id = match[1];
+					img.src = `https://aulaelectrica.com/previsualizar_archivo.php?archivo_id=${archivo_id}&nocache=${Date.now()}`;
+				}
+				img.loading = "lazy"; // 🔹 Añadido para lazy-loading en cuerpo
+			});
+			
+			
+			// === 7. Depuración: Mostrar imágenes corregidas === //
+			const imagenesProcesadas = tempDiv.querySelectorAll('img');
+			console.log(`[Depuración] Imágenes tras corrección: ${imagenesProcesadas.length}`);
+			imagenesProcesadas.forEach(img => {
+				console.log("Después →", img.src);
+			});
+
+			// === 8. Devolver el HTML final === //
+			return tempDiv.innerHTML;
+		}
+
+
+
+
+		function sendMessage() {
+
+			let receivedText = '';
+
+			// 1. Obtener el texto ingresado y eliminar espacios
+			const messageText = chatInput.value.trim();
+
+			// 2. Si el mensaje está vacío, desbloquea y sal
+			if (messageText === '') {
+				consultaEnCurso = false;  // 🔓 Se libera si no hay mensaje
+				return;
+			}
+
+			// 3. Limpiar panel lateral y mostrar mensaje
+			limpiarPanelLateral();
+			mostrarMensajeUsuario(messageText, chatDisplay, chatInput);
+
+			// 4. Mostrar icono de "pensando"
+			mostrarAnimacionPensando();
+
+			// 5. Traducir consulta a SQL y enviarla
+			traducirConsultaNaturalASQL(messageText, chatDisplay)
+				.then(resultado => {
+					console.log("👉 Bandera enviada al servidor:", resultado.tiene_correo_id_original);
+
+					if (!("tiene_correo_id_original" in resultado)) {
+						resultado.tiene_correo_id_original = false;
+					}
+
+					return fetch("https://aulaelectrica.com/SERVIDOR.php", {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify({
+							modo: "execute_query",
+							sql_query: resultado.sql_query,
+							tiene_correo_id_original: resultado.tiene_correo_id_original
+						})
+					});
+				})
+				.then(response => response.json())
+				.then(data => {
+					const results = data.results || [];
+					console.log('Resultados procesados:', results);
+					results.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+
+					const pensando = document.getElementById('pensando-mensaje');
+					if (pensando) pensando.remove();
+
+					if (results.length === 0) {
+						displayIAMessage("No se encontraron resultados.", true);
+					} else {
+						displayIAMessage("Resultados obtenidos:", true);
+
+						results.forEach(result => {
+							const message = document.createElement('div');
+							message.classList.add('message', 'chat');
+							message.id = result.correo_id;
+
+							procesarCampos(result, correosFieldsOrder, message);
+							chatDisplay.appendChild(message);
+						});
+
+						chatDisplay.scrollTop = chatDisplay.scrollHeight;
+					}
+
+					consultaEnCurso = false; // 🔓 Desbloqueo tras éxito
+				})
+				.catch(error => {
+					const pensando = document.getElementById('pensando-mensaje');
+					if (pensando) pensando.remove();
+
+					console.error('Error al procesar la consulta:', error);
+					displayIAMessage("Hubo un error al procesar tu solicitud. Inténtalo de nuevo.", true);
+
+					consultaEnCurso = false; // 🔓 Desbloqueo tras error
+				});
+		}
+
+
+		// ==================================================
+		// ▶ ProcesarPaqueteEnChat
+		// Procesa cada paquete de resultados recibido por streaming desde el servidor.
+		// Crea elementos de mensaje para cada resultado usando procesarCampos()
+		// y los añade al chat en orden de llegada.
+		// ==================================================
+		function ProcesarPaqueteEnChat(data) {
+			// 🔍 Verificar si el paquete contiene resultados
+			if (data.results && Array.isArray(data.results)) {
+				data.results.forEach(result => {
+					// Crear un elemento div para el mensaje resultante
+					const message = document.createElement('div');
+					message.classList.add('message', 'chat');
+					message.id = result.correo_id;
+
+					// Procesar los campos del resultado y agregarlos al elemento del mensaje
+					procesarCampos(result, correosFieldsOrder, message);
+
+					// Insertar el mensaje procesado en el área del chat
+					chatDisplay.appendChild(message);
+				});
+
+				// 🔄 Hacer scroll automático al final del chat
+				chatDisplay.scrollTop = chatDisplay.scrollHeight;
+
+			} else if (data.error) {
+				// 🔴 Mostrar errores en el chat si vienen en el paquete
+				displayIAMessage("❌ Error: " + data.error, true);
+			} else {
+				console.warn("Paquete sin resultados:", data);
+			}
+		}
+
+
+
+
+
+		// 🔹 Función para asignar eventos de clic a imágenes en el cuerpo del correo
+		function activarClicksEnImagenesCuerpo() {
+			// Selecciona imágenes PERO excluye las que están dentro de una tarjeta de previsualización
+			const cuerpoCorreos = document.querySelectorAll('.cuerpo-correo img:not(.preview-card img)');
+			
+			cuerpoCorreos.forEach(imagen => {
+				if (!imagen.classList.contains('click-event-added')) {
+					imagen.classList.add('click-event-added');
+
+					imagen.addEventListener('click', (e) => {
+                        e.stopPropagation(); // Buena práctica para no disparar otros eventos padres
+						openModalWithImage(imagen);
+					});
+				}
+			});
+		}
+
+
+
+
+
+
+
+
+
+		async function procesarCampos(result, correosFieldsOrder, message) {
+			const metadatosCache = new Map(); // Inicializar el mapa de metadatos
+			const enlaces = result.enlaces ? result.enlaces.split(" ").filter(Boolean) : []; // Obtener los enlaces del resultado
+
+			// Paso 1: Realizar todas las solicitudes de metadatos al comienzo
+			await Promise.all(enlaces.map(async enlace => {
+				if (!metadatosCache.has(enlace)) {
+					try {
+						const response = await fetch(`${servidor}`, {
+							method: 'POST',
+							headers: { 'Content-Type': 'application/json' },
+							body: JSON.stringify({ modo: "metadatos", url: enlace })
+						});
+
+						const data = await response.json();
+//						console.log(`🟢 Metadatos obtenidos para ${enlace}:`, data); // 🔍 DEPURACIÓN
+
+						if (!data.error) {
+							metadatosCache.set(enlace, data);
+						} else {
+							console.warn(`No se pudieron obtener metadatos para el enlace: ${enlace}`);
+
+							const aviso = document.createElement('div');
+							aviso.style.background = '#fff8dc';
+							aviso.style.color = '#8b0000';
+							aviso.style.padding = '6px';
+							aviso.style.border = '1px solid #e0b96f';
+							aviso.style.borderRadius = '6px';
+							aviso.style.margin = '6px 0';
+							aviso.innerHTML = `⚠️ No se pudieron obtener metadatos para: <a href="${enlace}" target="_blank">${enlace}</a>`;
+
+							message.appendChild(aviso); // Aparece en el mensaje actual
+						}
+					} catch (error) {
+						console.error(`Error al obtener metadatos para el enlace: ${enlace}`, error);
+					}
+				}
+			}));
+
+
+			// Paso 2: Procesar los campos con los metadatos ya obtenidos
+			correosFieldsOrder.forEach(key => {
+
+				// 👤 Si el rol es "alumno", no mostrar los campos internos de gestión
+				if (window.rolUsuario === "alumno" && (key === "correo_id" || key === "nombre")) return;
+
+				// 🏷️ Las etiquetas son información interna: solo se muestran a profesores.
+				if (key === "etiquetas" && window.rolUsuario !== "profesor") return;
+
+				if (result[key] !== undefined) {
+					let fieldElement;
+
+					if (key === "enlaces" && result.enlaces !== "") {  // ✅ Solo si hay enlaces en el resultado
+						fieldElement = document.createElement('div');
+						fieldElement.classList.add('enlaces-section');
+						fieldElement.innerHTML = "<b>enlaces:</b><br>";
+
+						enlaces.forEach(enlace => {
+							const metadatos = metadatosCache.get(enlace); // 🔍 Obtener metadatos del enlace si existen
+
+							if (metadatos) {
+								// ✅ Si hay metadatos, crear tarjeta de previsualización completa
+								const tarjeta = document.createElement('a'); 
+								insertarTarjetaDePrevisualizacion(tarjeta, metadatos, "enlaces");
+								fieldElement.appendChild(tarjeta); 
+							} else {
+								// ⚠️ Si NO hay metadatos, crear tarjeta básica con solo el enlace como título
+								const tarjetaBasica = document.createElement('a');
+								tarjetaBasica.classList.add('preview-card');
+								tarjetaBasica.href = enlace;
+								tarjetaBasica.target = "_blank";
+
+								// 🔹 Contenido de la tarjeta básica
+								const content = document.createElement('div');
+								content.classList.add('preview-content');
+
+								// 🔹 Título de la tarjeta básica: el enlace en texto plano
+								const title = document.createElement('div');
+								title.textContent = enlace;
+								title.classList.add('preview-title');
+								content.appendChild(title);
+
+								tarjetaBasica.appendChild(content);
+								fieldElement.appendChild(tarjetaBasica);
+							}
+						});
+
+						// ✅ Insertar el contenedor de enlaces en el mensaje final
+						message.appendChild(fieldElement);
+					
+										
+					} else if (key === "cuerpo") {
+						// 🧠 Mostrar el cuerpo del mensaje con formato
+						const container = document.createElement('div');
+						const titleElement = document.createElement('div');
+						titleElement.innerHTML = `<b>${key}:</b><br>`;
+						container.appendChild(titleElement);
+
+						const bodyElement = document.createElement('div');
+						bodyElement.classList.add('cuerpo-correo');
+						bodyElement.innerHTML = formatearCuerpoHTML(result[key]);
+
+						// 🧩 Buscar enlaces dentro del cuerpo
+						const enlacesCuerpo = Array.from(bodyElement.querySelectorAll('a')).map(a => a.href);
+
+						enlacesCuerpo.forEach(enlace => {
+							const metadatos = metadatosCache.get(enlace);
+							const enlaceOriginal = bodyElement.querySelector(`a[href="${enlace}"]`);
+							if (metadatos && enlaceOriginal) {
+								const cardContainer = document.createElement('a');
+								insertarTarjetaDePrevisualizacion(cardContainer, metadatos, "cuerpo");
+								enlaceOriginal.replaceWith(cardContainer);
+							}
+						});
+
+						container.appendChild(bodyElement);
+						message.appendChild(container);
+
+					} else if (key === "etiquetas") {
+						// 🏷️ Campo JSON/lista: mostrar las etiquetas de forma legible, solo para profesores.
+						let etiquetas = [];
+						if (Array.isArray(result[key])) {
+							etiquetas = result[key];
+						} else if (typeof result[key] === "string" && result[key].trim() !== "") {
+							try {
+								const parsed = JSON.parse(result[key]);
+								if (Array.isArray(parsed)) etiquetas = parsed;
+								else etiquetas = result[key].split(",").map(e => e.trim()).filter(Boolean);
+							} catch (e) {
+								etiquetas = result[key].split(",").map(e => e.trim()).filter(Boolean);
+							}
+						}
+
+						fieldElement = document.createElement('div');
+						fieldElement.classList.add('etiquetas-section');
+						fieldElement.innerHTML = "<b>etiquetas:</b> ";
+
+						if (etiquetas.length === 0) {
+							fieldElement.appendChild(document.createTextNode("Sin etiquetas registradas."));
+						} else {
+							const lista = document.createElement('ul');
+							lista.style.margin = "4px 0 8px 20px";
+							etiquetas.forEach(etiqueta => {
+								const li = document.createElement('li');
+								li.textContent = typeof etiqueta === "string" ? etiqueta : JSON.stringify(etiqueta);
+								lista.appendChild(li);
+							});
+							fieldElement.appendChild(lista);
+						}
+
+						message.appendChild(fieldElement);
+
+					} else if (key === "etiquetas") {
+						// 🏷️ Mostrar etiquetas únicamente a profesores.
+						if (window.rolUsuario !== "profesor") return;
+
+						let etiquetas = [];
+						if (Array.isArray(result[key])) {
+							etiquetas = result[key];
+						} else if (typeof result[key] === "string" && result[key].trim() !== "") {
+							try {
+								const parsed = JSON.parse(result[key]);
+								etiquetas = Array.isArray(parsed)
+									? parsed
+									: result[key].split(",").map(e => e.trim()).filter(Boolean);
+							} catch (e) {
+								etiquetas = result[key].split(",").map(e => e.trim()).filter(Boolean);
+							}
+						}
+
+						fieldElement = document.createElement('div');
+						fieldElement.classList.add('etiquetas-section');
+						fieldElement.innerHTML = "<b>etiquetas:</b> ";
+
+						if (etiquetas.length === 0) {
+							fieldElement.appendChild(document.createTextNode("Sin etiquetas registradas."));
+						} else {
+							const lista = document.createElement('ul');
+							lista.style.margin = "4px 0 8px 20px";
+							etiquetas.forEach(etiqueta => {
+								const li = document.createElement('li');
+								li.textContent = typeof etiqueta === "string"
+									? etiqueta
+									: (etiqueta?.etiqueta || etiqueta?.nombre || JSON.stringify(etiqueta));
+								lista.appendChild(li);
+							});
+							fieldElement.appendChild(lista);
+						}
+
+						message.appendChild(fieldElement);
+
+						} else if (key === "canciones") {
+						// 🔐 El campo canciones solo se muestra en sesiones de profesor.
+						if (window.rolUsuario !== "profesor") return;
+
+						// 🎵 Campo JSON: validar su estructura y mostrar únicamente los datos canónicos.
+						// Se aceptan también vacío/null para mantener compatibilidad con registros antiguos.
+						let canciones = [];
+						if (Array.isArray(result[key])) {
+							canciones = result[key];
+						} else if (typeof result[key] === "string" && result[key].trim() !== "") {
+							try {
+								const parsed = JSON.parse(result[key]);
+								if (Array.isArray(parsed)) canciones = parsed;
+							} catch (e) {
+								console.warn("⚠️ Campo canciones con JSON no válido:", result[key]);
+							}
+						}
+
+						fieldElement = document.createElement('div');
+						fieldElement.classList.add('canciones-section');
+						fieldElement.innerHTML = "<b>canciones:</b> ";
+
+						if (canciones.length === 0) {
+							fieldElement.appendChild(document.createTextNode("Sin canciones registradas."));
+						} else {
+							const lista = document.createElement('ul');
+							lista.style.margin = "4px 0 8px 20px";
+							canciones.forEach(cancion => {
+								const li = document.createElement('li');
+								const titulo = typeof cancion?.titulo === "string" ? cancion.titulo : "";
+								const artista = typeof cancion?.artista === "string" ? cancion.artista : "";
+								li.textContent = artista ? `${titulo} — ${artista}` : titulo;
+								lista.appendChild(li);
+							});
+							fieldElement.appendChild(lista);
+						}
+
+						message.appendChild(fieldElement);
+					
+					} else if (key === "fecha") {
+						// 🗓️ Formatear fecha
+						fieldElement = document.createElement('div');
+						fieldElement.innerHTML = `<b>${key}:</b> ${formatearFecha(result[key])}<br>`;
+						message.appendChild(fieldElement);
+					
+					} else {
+						if (key === "enlaces" && result[key] === "") {
+							return;  // No agregar nada si "enlaces" está vacío
+						}
+
+						// 📌 Otros campos genéricos
+						fieldElement = document.createElement('div');
+						fieldElement.innerHTML = `<b>${key}:</b> ${result[key]}<br>`;
+						message.appendChild(fieldElement);
+					}
+				}
+			});
+
+			// Paso 3: Procesar los archivos adjuntos al final
+
+			// Procesar los campos relacionados con archivos adjuntos
+			const camposAdjuntos = window.rolUsuario === "alumno"
+				? ["nombre_archivo", "bytes_archivo"]
+				: ["archivo_id", "nombre_archivo", "bytes_archivo"];
+
+			camposAdjuntos.forEach(key => {
+				if (key in result && result[key] !== undefined) {
+					const fieldElement = document.createElement('div');
+					fieldElement.innerHTML = `<b>${key}:</b> ${result[key]}<br>`;
+					message.appendChild(fieldElement);
+				}
+			});
+
+			console.log('result.attachments:', result.attachments);  // Muestra el array de adjuntos
+//			console.log('result.attachments.length:', result.attachments.length);  // Muestra la longitud de adjuntos
+
+
+			if (result.attachments && result.attachments.length > 0) {
+				// 🔹 Primero, actualizar siempre el panel lateral
+				const attachmentsConCorreoId = result.attachments.map(adj => ({
+					...adj,
+					correo_id: result.correo_id
+				}));
+				actualizarPanelLateral(attachmentsConCorreoId, result);
+
+				// 🔹 Después, preparar los archivos no-imagen para mostrar en el chat
+				const attachmentsElement = document.createElement('div');
+				attachmentsElement.classList.add('attachments-section');
+				attachmentsElement.innerHTML = `<b>Archivos adjuntos:</b><br>`;
+
+				let hayAdjuntosNoImagen = false;
+
+				result.attachments.forEach(adj => {
+					if (adj.nombre_archivo.match(/\.(jpg|jpeg|png|gif|bmp|webp)$/i)) {
+						return; // Saltar imágenes
+					}
+					hayAdjuntosNoImagen = true;
+					attachmentsElement.innerHTML += `<a href="https://aulaelectrica.com/descargar_archivo.php?archivo_id=${adj.archivo_id}" target="_self">${adj.nombre_archivo}</a><br>`;
+				});
+
+				if (hayAdjuntosNoImagen) {
+					message.appendChild(attachmentsElement);
+				}
+
+				
+
+			}
+			
+			
+			// 🔹 Llamar a la función para activar los clics en imágenes nuevas
+			activarClicksEnImagenesCuerpo();
+
+			// Insertar un separador entre los resultados
+			const separator = document.createElement('hr');
+			separator.style.border = "1px solid #FFFFFF";
+			separator.style.margin = "10px 0";
+			message.appendChild(separator);
+			
+			// Siempre guardar, tenga adjuntos o no
+			guardarHistorial("resultado", result);
+
+
+
+		}
+
+
+
+
+
+
+
+
+		function abrirModalYouTube(videoId) {
+			const modal = document.getElementById('youtube-modal');
+			const iframe = document.getElementById('youtube-frame');
+			
+			iframe.src = `https://www.youtube.com/embed/${videoId}?autoplay=1`;
+			modal.style.display = 'flex';
+		}
+
+		// Cerrar modal al hacer clic fuera
+		document.addEventListener('DOMContentLoaded', () => {
+			const modal = document.getElementById('youtube-modal');
+			const iframe = document.getElementById('youtube-frame'); // Referencia directa
+
+			modal.addEventListener('click', (event) => {
+				// Verifica que se pincha en el fondo (modal) y no en el video
+				if (event.target === modal) {
+					// 1. Ocultar visualmente primero
+					modal.style.display = 'none';
+					
+					// 2. Limpiar el origen para detener el sonido/video
+					iframe.removeAttribute('src'); 
+				}
+			});
+		});
+
+		// Añades este (PDF), justo después:
+		document.addEventListener('DOMContentLoaded', () => {
+			const pdfModal = document.getElementById('pdf-modal');
+			pdfModal.addEventListener('click', (event) => {
+				if (event.target === pdfModal) {
+					pdfModal.style.display = 'none';
+					document.getElementById('modal-pdf').src = "";
+				}
+			});
+		});
+
+
+
+
+		function abrirModalDIAPOSITIVAS(url) {
+			const modal = document.getElementById("slides-modal");
+
+			// Limpia contenido anterior
+			modal.innerHTML = '';
+
+			// Crea iframe con presentación
+			const iframe = document.createElement("iframe");
+			iframe.src = url.replace('/pub?', '/pubembed?');
+			iframe.style.width = "90%";
+			iframe.style.maxWidth = "1200px";
+			iframe.style.height = "80vh";
+			iframe.style.border = "none";
+			iframe.allowFullscreen = true;
+			iframe.mozAllowFullscreen = true;
+			iframe.webkitAllowFullscreen = true;
+
+			modal.appendChild(iframe);
+			modal.style.display = "flex";
+		}
+
+
+
+
+		// Función para insertar tarjetas de previsualización
+		function insertarTarjetaDePrevisualizacion(container, data, origen = "cuerpo") {
+			// 🧩 Si es un enlace de presentación publicada en Google Slides y viene del cuerpo, insertar iframe con overlay
+			if (
+				origen === "cuerpo" &&
+				/^https:\/\/docs\.google\.com\/presentation\/d\/e\/[^/]+\/pub\?/.test(data.url)
+			) {
+				// ✅ Crear div contenedor
+				const contenedorIframe = document.createElement('div');
+				contenedorIframe.style.position = "relative";
+
+				// ✅ Crear iframe
+				const iframeSrc = data.url.replace('/pub?', '/pubembed?');
+				const iframe = document.createElement('iframe');
+				iframe.src = iframeSrc;
+				iframe.style.width = "100%";
+				iframe.style.height = "auto";
+				iframe.style.maxWidth = "100%";
+				iframe.style.aspectRatio = "2.6 / 1"; // proporción exacta 1920/738
+				iframe.style.display = "block";
+				iframe.style.border = "none";
+				iframe.allowFullscreen = true;
+				iframe.mozAllowFullscreen = true;
+				iframe.webkitAllowFullscreen = true;
+
+				// ✅ Anula flex solo para esta tarjeta de  
+				container.style.display = "block";
+				container.style.flexDirection = "initial";
+				container.style.alignItems = "initial";
+
+				// ✅ Añadir iframe al contenedor
+				contenedorIframe.appendChild(iframe);
+
+				// ✅ Crear overlay transparente encima
+				const overlay = document.createElement('div');
+				overlay.style.position = "absolute";
+				overlay.style.top = 0;
+				overlay.style.left = 0;
+				overlay.style.width = "100%";
+				overlay.style.height = "100%";
+				overlay.style.cursor = "pointer";
+				overlay.style.background = "transparent";
+
+				// ✅ Asignar click al overlay para abrir modal
+				overlay.addEventListener('click', e => {
+					e.preventDefault();
+					abrirModalDIAPOSITIVAS(data.url);
+				});
+
+				// ✅ Añadir overlay al contenedor
+				contenedorIframe.appendChild(overlay);
+
+				// ✅ Añadir contenedor completo al container
+				container.classList.add('preview-card-slides');
+				container.appendChild(contenedorIframe);
+				return; // 🔚 Terminar aquí para este caso
+			}
+
+			// 🧩 Para otros casos (enlaces normales o Google Slides en enlaces)
+			container.classList.add('preview-card');
+			if (
+				origen === "enlaces" &&
+				/^https:\/\/docs\.google\.com\/presentation\/d\/e\/[^/]+\/pub\?/.test(data.url)
+			) {
+				container.addEventListener("click", e => {
+					e.preventDefault();
+					abrirModalDIAPOSITIVAS(data.url);
+				});
+			} else {
+				container.href = data.url;
+				container.target = "_blank";
+			}
+
+			// ✅ Crear imagen de vista previa
+			const img = document.createElement('img');
+			img.src = data.image || '';
+			img.alt = "Vista previa";
+			img.onerror = () => { img.style.display = 'none'; };
+			container.appendChild(img);
+
+			// ✅ Crear contenido textual
+			const content = document.createElement('div');
+			content.classList.add('preview-content');
+
+			const title = document.createElement('div');
+			title.textContent = data.title || "Sin título";
+			title.classList.add('preview-title');
+			content.appendChild(title);
+
+			const description = document.createElement('p');
+			description.textContent = data.description || "Sin descripción disponible.";
+			description.classList.add('preview-description');
+			content.appendChild(description);
+
+			const domain = document.createElement('span');
+			domain.textContent = new URL(data.url).hostname;
+			domain.classList.add('preview-domain');
+			content.appendChild(domain);
+
+			container.appendChild(content);
+
+			// 🧩 Si es YouTube, abrir modal al click
+			if (data.url.includes("youtube.com/watch?v=") || data.url.includes("youtu.be/")) {
+				const videoId = data.url.split("v=")[1]?.split("&")[0] || data.url.split("youtu.be/")[1]?.split("?")[0];
+
+				if (videoId) {
+					container.removeAttribute('target'); // Evita abrir en nueva pestaña
+					container.addEventListener('click', (event) => {
+						event.preventDefault(); // Evita la redirección
+						abrirModalYouTube(videoId);
+					});
+				}
+			}
+		}
+
+
+
+
+
+		function formatearFecha(fechaOriginal) {
+			const fecha = new Date(fechaOriginal);
+			const opciones = { day: '2-digit', month: 'short', year: 'numeric' };
+			return fecha
+				.toLocaleDateString('es-ES', opciones)
+				.replace('.', '') // Elimina el punto después de los meses cortos, si aparece.
+				.replace(/ /g, '-'); // Reemplaza espacios por guiones.
+		}
+
+
+
+
+
+
+
+
+
+
+		// Función para mostrar un enlace como texto si no hay metadatos_______________________________________
+		function mostrarEnlaceComoTexto(enlace, fieldElement) {
+			const enlaceElement = document.createElement('a');
+			enlaceElement.href = enlace;
+			enlaceElement.target = "_blank";
+			enlaceElement.textContent = enlace;
+
+			const linkContainer = document.createElement('div');
+			linkContainer.appendChild(enlaceElement);
+			fieldElement.appendChild(linkContainer);
+		}
+
+
+
+		// Enviar mensaje con el botón
+		sendButton.addEventListener('click', () => {
+			if (consultaEnCurso) return;
+			consultaEnCurso = true;
+			sendMessage();
+		});
+		
+		
+		// Enviar mensaje con la tecla Enter
+		chatInput.addEventListener('keypress', (e) => {
+			if (e.key === 'Enter' && !e.shiftKey) {
+				e.preventDefault();
+				if (consultaEnCurso) return;
+				consultaEnCurso = true;
+				sendMessage();
+			}
+		});
+
+
+
+
+
+		function traducirConsultaNaturalASQL(consulta, chatDisplay) {
+			console.log('Consulta enviada:', consulta);
+
+			return fetch("https://aulaelectrica.com/SERVIDOR.php", {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ modo: 'natural', mensaje: consulta })
+			})
+			.then(response => response.json())
+			.then(data => {
+				// Si el servidor devuelve un error de Mistral, detener aquí el flujo.
+				// Nunca convertir el mensaje de error en una supuesta consulta SQL.
+				if (data.error) {
+					console.error('Error devuelto por SERVIDOR.php:', data);
+					throw new Error(data.error);
+				}
+
+				const sqlQuery = data.sql_query || "Error al traducir la consulta.";
+
+				// 👁️ Mostrar la SQL solo si el usuario no es alumno
+				if (usuarioActivo?.acceso_seccion !== "alumno") {
+					displayIAMessage(`Consulta SQL generada:<br>
+					<pre style="white-space: pre-wrap; word-wrap: break-word; color: #FFC000; font-size: 15px; line-height: 1.2; background-color: rgba(51, 51, 51, 0.8); padding: 10px; margin: 10px 0; border-radius: 5px;">${sqlQuery.replace(/\\n/g, '\n')}</pre>`, true);
+				}
+
+				// ✅ Devolver el objeto completo con sql_query y la bandera
+				return {
+					sql_query: sqlQuery,
+					tiene_correo_id_original: data.tiene_correo_id_original || false
+				};
+			})
+			.catch(error => {
+				console.error('Error al traducir la consulta:', error);
+				throw new Error("No se pudo traducir la consulta.");
+			});
+		}
+
+
+		function mostrarMensajeUsuario(mensaje, chatDisplay, chatInput = null) {
+			// Crear contenedor del mensaje del usuario
+			const userMessageContainer = document.createElement('div');
+			userMessageContainer.classList.add('message-container', 'alumno');
+
+			// Crear el mensaje del usuario
+			const userMessage = document.createElement('div');
+			userMessage.classList.add('message', 'alumno');
+			userMessage.innerHTML = mensaje; // Asignar el texto del mensaje al elemento
+
+			// Añadir el mensaje al contenedor y luego al chat
+			userMessageContainer.appendChild(userMessage);
+			chatDisplay.appendChild(userMessageContainer);
+			
+			// 💾 Guardar historial completo (chat + panel lateral)
+			guardarHistorial("usuario", mensaje);
+
+
+			// Opcional: limpiar y restablecer el campo de entrada
+			if (chatInput) {
+				chatInput.value = ''; // Limpiar el campo de entrada
+				chatInput.style.height = '1.5em'; // Restablecer la altura inicial
+			}
+
+			// Hacer scroll al final para mostrar el último mensaje
+			chatDisplay.scrollTop = chatDisplay.scrollHeight;
+
+
+		}
+
+
+		function formatearConsultaSQL(sqlQuery) {
+			return sqlQuery
+				.replace(/SELECT/g, '<b>SELECT</b>') // Resaltar la palabra SELECT en negrita.
+				.replace(/FROM/g, '<br><b>FROM</b>') // Insertar un salto de línea antes de FROM y resaltarlo.
+				.replace(/WHERE/g, '<br><b>WHERE</b>') // Insertar un salto de línea antes de WHERE y resaltarlo.
+				.replace(/GROUP BY/g, '<br><b>GROUP BY</b>') // Resaltar GROUP BY con un salto de línea.
+				.replace(/HAVING/g, '<br><b>HAVING</b>') // Resaltar HAVING con un salto de línea.
+				.replace(/ORDER BY/g, '<br><b>ORDER BY</b>') // Resaltar ORDER BY con un salto de línea.
+				.replace(/,/g, ',<br>') // Insertar un salto de línea después de cada coma.
+				.replace(/\s+/g, ' ') // Reducir múltiples espacios consecutivos a uno solo.
+				.trim(); // Eliminar espacios innecesarios al principio y al final del texto.
+		}
+
+
+
+		// Inicializar autosize
+		autosize(chatInput);
+
+		function ajustarEncabezado() {
+			const sidebar = document.querySelector('.sidebar');
+			const header = document.querySelector('header');
+			if (sidebar && header) {
+				const ventanaAncho = window.innerWidth; // Ancho total de la ventana
+				const sidebarAncho = sidebar.offsetWidth; // Ancho del panel lateral
+				header.style.width = `${ventanaAncho - sidebarAncho}px`; // Ajusta el ancho del header
+				header.style.left = `${sidebarAncho}px`; // Posiciona el header justo después del panel lateral
+			}
+		}
+		window.onresize = ajustarEncabezado;
+
+
+
+
+
+
+
+
+
+		document.addEventListener('DOMContentLoaded', () => {
+			const modal = document.getElementById('image-modal');
+			const modalImage = document.getElementById('modal-image');
+
+			if (modal && modalImage) {
+				modal.addEventListener('click', (event) => {
+					if (event.target === modal) { // Asegura que solo se cierre si se hace clic fuera de la imagen.
+						modal.style.display = 'none'; // Oculta el modal.
+						modalImage.src = ''; // Limpia la imagen del modal.
+					}
+				});
+			} else {
+				console.error('No se encontró el modal o la imagen modal.');
+			}
+		});
+
+
+
+
+
+
+
+
+
+
+		document.addEventListener('DOMContentLoaded', () => {
+			console.log("Página cargada, mensaje de DOMContentLoaded");
+
+			const panelLateral = document.querySelector('.sidebar');
+
+
+			// Flechas de navegación
+			document.getElementById('prev-button').addEventListener('click', (event) => {
+				event.stopPropagation();
+				changeImage('prev');
+			});
+
+			document.getElementById('next-button').addEventListener('click', (event) => {
+				event.stopPropagation();
+				changeImage('next');
+			});
+
+			// Navegación con teclado
+			document.addEventListener('keydown', (event) => {
+				if (event.key === 'ArrowLeft') {
+					changeImage('prev');
+				} else if (event.key === 'ArrowRight') {
+					changeImage('next');
+				}
+			});
+
+			// Navegación con la rueda del ratón
+			const modal = document.getElementById('image-modal');
+			modal.addEventListener('wheel', (event) => {
+				if (modal.style.display !== 'flex') return;
+
+				event.preventDefault();
+
+				if (event.deltaY > 0) {
+					changeImage('next');
+				} else if (event.deltaY < 0) {
+					changeImage('prev');
+				}
+			});
+
+			// Cerrar el modal cuando se haga clic fuera de la imagen
+			modal.addEventListener('click', (event) => {
+				if (event.target === modal) {
+					modal.style.display = 'none';
+					document.getElementById('modal-image').src = '';
+					currentIndex = null;
+				}
+			});
+		});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+		// 🔹 Función para abrir la modal con la imagen seleccionada_______________________________
+		function openModalWithImage(target) {
+			// ✅ Obtener referencias de la modal y la imagen grande
+			const modal = document.getElementById('image-modal');
+			const modalImage = document.getElementById('modal-image');
+
+			// ✅ Establecer la imagen seleccionada como src de la modal
+			modalImage.src = target.src;
+			modal.style.display = 'flex';
+
+			// ✅ Obtener todas las imágenes del panel lateral, excluyendo iconos de mail
+			const panelLateral = document.querySelector('.sidebar');
+			allImages = Array.from(panelLateral.querySelectorAll('img:not(.mail-icon)'));
+
+			// ✅ Buscar el índice de la imagen seleccionada en allImages comparando por archivo_id (ignora nocache)
+			const matchTarget = target.src.match(/archivo_id=(\d+)/);
+			const idTarget = matchTarget ? matchTarget[1] : null;
+
+			currentIndex = allImages.findIndex(img => {
+				const matchImg = img.src.match(/archivo_id=(\d+)/);
+				const idImg = matchImg ? matchImg[1] : null;
+				return idImg === idTarget;
+			});
+
+			// ✅ Si no se encuentra en allImages, añadirla al final
+			if (currentIndex === -1) {
+				allImages.push(target);
+				currentIndex = allImages.length - 1;
+			}
+
+			// ✅ Actualizar el scroll del panel lateral para que muestre la imagen seleccionada (usa archivo_id)
+			actualizarScrollPanel(idTarget);
+		}
+
+
+
+
+
+
+		
+		// 🔹 Función para cambiar de imagen en la modal____________________________________________
+		function changeImage(direction) {
+			const modal = document.getElementById('image-modal');
+
+			// ✅ Verificar si la modal está visible (abierta)
+			if (modal.style.display !== 'flex') return;
+
+			const panelLateral = document.querySelector('.sidebar');
+
+			// ✅ Si no hay imágenes previsualizadas, no hacer nada
+			if (allImages.length === 0 || currentIndex === null) return;
+
+			// ✅ Calcular el nuevo índice según la dirección
+			if (direction === 'prev') {
+				currentIndex = (currentIndex === 0) ? allImages.length - 1 : currentIndex - 1;
+			} else if (direction === 'next') {
+				currentIndex = (currentIndex === allImages.length - 1) ? 0 : currentIndex + 1;
+			}
+
+			const modalImage = document.getElementById('modal-image');
+			let nuevaSrc = allImages[currentIndex].src;
+
+			// ⚠️ Si es una miniatura de PDF, reemplazar por la vista completa
+			if (nuevaSrc.includes('miniatura_pdf.php')) {
+				const archivoId = nuevaSrc.match(/archivo_id=(\d+)/)?.[1];
+				if (archivoId) {
+					// ✅ Abrir el PDF como imagen grande en el visor lateral
+					const pdfModal = document.getElementById('pdf-modal');
+					const pdfFrame = document.getElementById('modal-pdf');
+					pdfFrame.src = `https://aulaelectrica.com/previsualizar_archivo.php?archivo_id=${archivoId}#zoom=150`;
+					pdfModal.style.display = 'flex';
+					modal.style.display = 'none'; // Oculta el modal de imagen
+					//return; // Salir aquí, no cargar en el visor de imagen
+				}
+			}
+
+			// ✅ Cambiar la imagen de la modal
+			modalImage.src = nuevaSrc;
+
+			// ✅ Extraer archivo_id para actualizar el scroll del panel lateral
+			const match = nuevaSrc.match(/archivo_id=(\d+)/);
+			const idActual = match ? match[1] : null;
+
+			actualizarScrollPanel(idActual);
+		}
+
+
+
+
+		function actualizarScrollPanel(archivo_id) {
+			const panelLateral = document.querySelector('.sidebar');
+
+			// ✅ Buscar la imagen en el panel lateral por archivo_id (ignorando nocache)
+			const imagenEnPanel = Array.from(panelLateral.querySelectorAll('img:not(.mail-icon)')).find(img => {
+				const matchImg = img.src.match(/archivo_id=(\d+)/);
+				const idImg = matchImg ? matchImg[1] : null;
+				return idImg === archivo_id;
+			});
+
+			// ✅ Si se encuentra, hacer scroll hacia ella suavemente y centrada
+			if (imagenEnPanel) {
+				imagenEnPanel.scrollIntoView({ behavior: "smooth", block: "center" });
+			}
+		}
+		
+		
+		function guardarHistorial(tipo, contenido) {
+			// Añadir al array estructurado
+			historialEstructurado.push({
+				tipo: tipo,
+				...(tipo === "resultado" ? { datos: contenido } : { texto: contenido })
+			});
+
+			// Guardar el historial en localStorage
+			localStorage.setItem('historial_chat', JSON.stringify(historialEstructurado));
+
+			// Guardar el panel lateral
+			const panel = document.querySelector('.sidebar')?.innerHTML || '';
+			localStorage.setItem('panel_lateral', panel);
+		}
+
+
+		// 🧹 Borra completamente el historial del chat (memoria y almacenamiento)
+		function borrarHistorial() {
+			// 🔄 Vaciar historial en memoria
+			historialEstructurado = [];
+
+			// 🗑️ Borrar historial del almacenamiento local
+			localStorage.removeItem('historial_chat');
+		}
+
+
+
+//________________________________________________________________________________________________
+		// Función reutilizable para mostrar el mensaje de bienvenida
+		function mostrarBienvenida(data) {
+			document.getElementById('welcome-message').textContent =
+				`¡Hola ${data.nombre || data.usuario}!`;
+
+			displayIAMessage("Hola. Soy tu asistente de las clases dadas en Aula Eléctrica. ¿Qué quieres que te muestre?", true);
+		}
+
+
+		
+		
+		// Modificar la lógica del login para incluir cookies
+/*		document.getElementById('login-form').addEventListener('submit', function(event) {
+			event.preventDefault();
+
+			const usuario = document.getElementById('username').value;
+			const contraseña = document.getElementById('password').value;
+
+			fetch("https://aulaelectrica.com/SERVIDOR.php", {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					modo: "login",
+					usuario: usuario,
+					contraseña: contraseña
+				})
+			})
+			.then(response => response.json())
+			.then(data => {
+				if (data.message === "Autenticación exitosa") {
+					document.getElementById('overlay').style.display = 'none';
+					document.getElementById('login-container').style.display = 'none';
+					mostrarBienvenida(data);
+
+					alert('Login exitoso, acceso permitido como: ' + data.acceso_seccion);
+					chatInput.focus();
+				}
+			})
+			.catch(error => console.error('Error al realizar la solicitud de login:', error));
+		});
+*/
+
+
+
+		// Cerrar sesión manualmente
+		function cerrarSesion() {
+			fetch("https://aulaelectrica.com/SERVIDOR.php", {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ modo: "logout" })
+			})
+			.then(response => response.json())
+			.then(data => {
+				// 🧼 Limpiar el contenido guardado y visible
+				sessionStorage.removeItem('historial_chat');
+				sessionStorage.removeItem('panel_lateral');
+
+				// 🧹 Vaciar el DOM del chat y del panel lateral
+				const chat = document.getElementById('chat-display');
+				if (chat) chat.innerHTML = '';
+
+				const panel = document.querySelector('.sidebar');
+				if (panel) panel.innerHTML = '';
+
+				alert(data.message);
+				location.reload(); // 🔁 Vuelve al login
+			})
+			.catch(error => {
+				console.error("Error al cerrar sesión:", error);
+			});
+		}
+		
+		
+		// 📥 Capturar el envío del formulario de login
+		document.getElementById("login-form").addEventListener("submit", function (e) {
+			e.preventDefault();
+
+			const usuario = document.getElementById("username").value;
+			const contraseña = document.getElementById("password").value;
+			const errorEl = document.getElementById("login-error");
+			const okEl = document.getElementById("login-ok");
+
+			// Reset visual
+			errorEl.style.display = "none";
+			if (okEl) okEl.classList.remove("login-ok--show");
+
+			fetch("https://aulaelectrica.com/SERVIDOR.php", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ modo: "login", usuario, contraseña })
+			})
+			.then(res => {
+				if (!res.ok) return res.json().then(err => { throw err; });
+				return res.json();
+			})
+			.then(data => {
+				// Guardar datos del usuario
+				usuarioActivo = data;
+				window.rolUsuario = data.acceso_seccion;
+
+				// Mostrar nombre arriba
+				document.getElementById("welcome-message").textContent =
+					`¡Hola ${data.nombre || data.usuario}!`;
+
+				// Mostrar check
+				if (okEl) okEl.classList.add("login-ok--show");
+
+				// Esperar y cerrar overlay (y enfocar ya sin bloqueo)
+				setTimeout(() => {
+					document.getElementById("overlay").style.display = "none";
+					document.getElementById("login-container").style.display = "none";
+					chatInput.focus();
+
+					// Mensaje de bienvenida 1s tras login (800ms + 200ms), ya sin formulario delante
+					setTimeout(() => {
+						if (typeof mostrarBienvenida === "function") mostrarBienvenida(data);
+					}, 200);
+
+				}, 800);
+			})
+			.catch(err => {
+				if (okEl) okEl.classList.remove("login-ok--show");
+
+				const msg = err?.message || "Usuario o contraseña incorrectos.";
+				errorEl.textContent = msg;
+				errorEl.style.display = "block";
+			});
+		});
+		
+		
+// FLECHA PARA SUBIR EL SCROLL AL PRINCIPIO DE LOS RESULTADOS _________________________________________________		
+
+		const scrollToTopButton = document.getElementById('scroll-to-top');
+
+		scrollToTopButton.addEventListener('click', () => {
+			const firstMessage = document.querySelector('.chat-display .message');
+			if (firstMessage) {
+				firstMessage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			}
+		});
+
+		// Mostrar la flecha solo si hay suficientes mensajes para hacer scroll
+		chatDisplay.addEventListener('scroll', () => {
+			scrollToTopButton.style.display = chatDisplay.scrollTop > 100 ? 'block' : 'none';
+		});
+
+
+
+
+	</script>
+
+
+	<div id="image-modal">
+		<button id="prev-button" class="nav-button">←</button>
+		<img id="modal-image" src="" alt="Vista previa">
+		<button id="next-button" class="nav-button">→</button>
+	</div>
+
+
+
+	<div id="pdf-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.8); z-index: 1000; justify-content: center; align-items: center;">
+		<button id="prev-pdf" class="nav-button" style="left: 5px;">←</button>
+		<iframe id="modal-pdf" src="" style="width: 85%; height: 90%; border: 5px solid #FFC000; border-radius: 10px;" frameborder="0"></iframe>
+		<button id="next-pdf" class="nav-button" style="right: 5px;">→</button>
+	</div>
+
+
+	<div id="youtube-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.8); z-index: 1000; justify-content: center; align-items: center;">
+		<iframe 
+			id="youtube-frame" 
+			width="80%" 
+			height="80%" 
+			style="border: 5px solid #FFC000; border-radius: 10px;"
+			allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+			allowfullscreen>
+		</iframe>
+	</div>
+
+	<!-- Modal exclusivo para Google Slides -->
+	<div id="slides-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:1000; justify-content:center; align-items:center;"></div>
+
+
+	<!-- 🔘 Botón con texto al hacer hover -->
+	<button id="ultimo-correo-btn" title="Ultimos Deberes">
+		📩
+		<span class="tooltip-text">Deberes</span>
+	</button>
+
+
+	<!-- 🔘 Botón flotante para limpiar el chat -->
+	<!-- Está fuera del contenedor principal pero se muestra encima, como el botón de scroll -->
+	<!-- Su posición y estilo se controlan con CSS (position: fixed) -->
+	<button id="limpiar-chat-btn" title="Limpiar chat">🗑️<span class="tooltip-text">Limpiar</span>
+	</button>
+
+
+
+</body>
+</html>
+
+
+

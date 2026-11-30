@@ -26,13 +26,23 @@ $ruta_db = __DIR__ . "/CORREOS.db";
 
 // Claves API
 $env = parse_ini_file(__DIR__ . "/.private/clave.env");
-if (!$env || !isset($env["OPENAI_KEY"]) || !isset($env["YOUTUBE_KEY"])) {
+// OpenAI (versión anterior):
+// if (!$env || !isset($env["OPENAI_KEY"]) || !isset($env["YOUTUBE_KEY"])) {
+//     http_response_code(500);
+//     error_log("❌ No se pudo cargar el archivo .env o faltan claves OPENAI_KEY/YOUTUBE_KEY");
+//     echo json_encode(["error" => "No se pudieron cargar las claves de API"]);
+//     exit;
+// }
+// $api_key = $env["OPENAI_KEY"];
+
+// Mistral (versión actual):
+if (!$env || !isset($env["MISTRAL_KEY"]) || !isset($env["YOUTUBE_KEY"])) {
     http_response_code(500);
-    error_log("❌ No se pudo cargar el archivo .env o faltan claves OPENAI_KEY/YOUTUBE_KEY");
+    error_log("❌ No se pudo cargar el archivo .env o falta MISTRAL_KEY/YOUTUBE_KEY");
     echo json_encode(["error" => "No se pudieron cargar las claves de API"]);
     exit;
 }
-$api_key = $env["OPENAI_KEY"];
+$api_key = $env["MISTRAL_KEY"];
 
 
 
@@ -374,7 +384,7 @@ function traducir_a_sql() {
 			"- No uses el asterisco para llamar a todos los campos, por ejemplo 'archivos_adjuntos.*' ni tampoco 'correos.*'.\n" .
 
 			"- No uses modificadores como 'DATETIME' 'MAX' 'LOWER' 'COUNT' 'INSTR' 'SUBSTR' 'LENGHT' y demás similares en el SELECT, porque hará que falle la consulta.\n" .
-			"- Añade siempre el prefijo de la tabla de todos los campos que uses. Ejemplo: correos.correo_id.\n" .
+			"- Añade siempre el prefijo de la tabla de todos los campos que uses. Ejemplo: correos.correo_id.\n".
         
         "2.- Siempre verificar:\n" .
 			"- Verifica que los campos que usas existen en la base de datos.\n" .
@@ -382,7 +392,7 @@ function traducir_a_sql() {
 			"- Usa 'GROUP BY' para evitar que se devuelvan resultados duplicados.\n" .
         
         "3.- Nunca:\n" .
-			"- Nunca incluyas en la consulta el campo 'archivo_binario' de la tabla 'archivos_adjuntos'.\n" .
+//			"- Nunca incluyas en la consulta el campo 'archivo_binario' de la tabla 'archivos_adjuntos'.\n" .
 //			"- Nunca incluyas ni hagas uso del campo 'correos.Asunto'.\n" .
 
 			"- Nunca proceses temporalmente por correo_id. Hazlo siempre por correo.fecha.\n" .
@@ -396,33 +406,80 @@ function traducir_a_sql() {
         
         "5.- Búsqueda de correos, mensajes, deberes, etc.:\n".
 			"- Si buscas un término en el cuerpo del correo entonces búscalo en el campo 'correos.cuerpo_txt_formateado', y también en el nombre de los archivos adjuntos.\n" .
-			
+
+/* 			"Para 'el correo más reciente de cada alumno', usa SIEMPRE esta estructura:
+
+			SELECT [campos]
+			FROM (
+				SELECT [campos],
+					   ROW_NUMBER() OVER (
+						   PARTITION BY nombre
+						   ORDER BY fecha DESC, correo_id DESC
+					   ) AS rn
+				FROM correos
+				WHERE nombre IN ([nombres])
+			)
+			WHERE rn = 1;
+
+			Sustituye únicamente [campos] y [nombres].
+			No uses GROUP BY, MAX(), LOWER(), REGEXP(), CTE ni alias de tabla/subconsulta.
+			No añadas ni elimines alumnos.
+			Devuelve únicamente la SQL.\n". */
+
+
 			//Para obtener solo los adjuntos que se requieren para la 2ª consulta de adjuntos
-			"- Si consideras que la consulta te pide el o los 'correos completos', entonces incluye todos los campos de la tabla 'correos' salvo 'correos.Asunto'. En caso contrario pon en el SELECT solo los campos que se piden y añade siempre el campo 'correos.correo_id'\n".
+			"- Si consideras que la consulta te pide el o los 'correos completos', entonces incluye todos los campos de la tabla 'correos' salvo 'correos.Asunto'. En caso contrario no añadas campos que no se te piden en la consulta.\n".
 			
 			//Para que aparezca la fecha en cada adunto en el panel lateral
-			"- Si usas algun campo de la tabla 'archivos_adjuntos' añade siempre el campo 'archivos_adjuntos.archivo_id' si no estaba ya, y 'correos.fecha'.\n".
+//			"- Si usas algun campo de la tabla 'archivos_adjuntos' añade siempre el campo 'archivos_adjuntos.archivo_id' si no estaba ya, y 'correos.fecha'.\n".
 			
 			//Para que se detecte bien las palabras a buscar en el procesado y se use REGEXP
 			"- Usa siempre LIKE, rodeados de '%' para todos los terminos, nombres, palabras clave, etc. que busques.\n".
 			
 			//Por los correctores del móvil
-			"- Si buscas algun término o nombre propio, al que le falta la tilde según la ortografía española, o que ya lleva tilde, entonces búscala en las dos versiones, tanto corregida con tilde como sin tilde. Siempre en minúsculas y nunca quites ni añadas letras a los nombres.\n".
+			"- Si buscas algun término o nombre propio, al que le falta la tilde según la ortografía española, o que ya lleva tilde, entonces búscala en las dos versiones, tanto corregida con tilde como sin tilde.\n".
+			"- Busca los nombres propios siempre en minúsculas y nunca quites ni añadas letras a los nombres a no ser que se hayan escrito mal en la consulta.\n".
 			"- En el caso de nombres propios de mas de una palabra, deben coincidir las dos.\n".
 			
+			"- No filtres por fechas salvo que la consulta del usuario especifique expresamente una fecha o período de tiempo (por ejemplo, año, mes, día, fecha concreta, semana, etc.). Si no se especifica ninguna referencia temporal, no añadas ninguna condición sobre 'correos.fecha'.\n" .
 			"-Para filtrar por día completo usa: correos.fecha >= 'YYYY-MM-DD' AND correos.fecha < 'YYYY-MM-DD+1' (rango sin DATETIME).\\n";
 			
 			
 
 
     // 5. Enviar el prompt a la API (por ejemplo a OpenAI) para obtener la consulta SQL
-	$respuesta_sql = consultar_api($prompt);
-	
-    error_log("Depuración: Respuesta original de la API:\n" . $respuesta_sql);
+    error_log("[TRACE 1] Antes de consultar_api(): inicio de la llamada a Mistral");
+	$respuesta_api = consultar_api($prompt);
+    error_log("[TRACE 2] Después de consultar_api(): respuesta recibida en traducir_a_sql()");
+
+    // Si Mistral devuelve un error, detener aquí el flujo. Nunca convertir
+    // un mensaje de error en una supuesta consulta SQL que pueda llegar a SQLite.
+    if (!is_array($respuesta_api) || !($respuesta_api['ok'] ?? false)) {
+        $http_error = is_array($respuesta_api) ? ($respuesta_api['http_code'] ?? 502) : 502;
+        $mensaje_error = is_array($respuesta_api) ? ($respuesta_api['message'] ?? 'Error al consultar Mistral.') : 'Respuesta inválida de Mistral.';
+        $tipo_error = is_array($respuesta_api) ? ($respuesta_api['error_type'] ?? 'api_error') : 'invalid_api_response';
+
+        error_log("[TRACE ERROR] Mistral no devolvió SQL. HTTP={$http_error}, tipo={$tipo_error}, mensaje={$mensaje_error}");
+        http_response_code(($http_error >= 400 && $http_error <= 599) ? $http_error : 502);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode([
+            'error' => $mensaje_error,
+            'error_type' => $tipo_error,
+            'http_code' => $http_error
+        ], JSON_UNESCAPED_UNICODE);
+        error_log("[TRACE ERROR] Error de Mistral enviado al frontend. Se detiene traducir_a_sql().");
+        return;
+    }
+
+    $respuesta_sql = $respuesta_api['content'];
+    error_log("Depuración: Respuesta original de la API:
+" . $respuesta_sql);
     
     // 6. Postprocesar la consulta SQL para limpiarla y ajustar ciertos detalles.
+    error_log("[TRACE 3] Antes de procesar_consulta()");
     // La función procesar_consulta() se encarga de eliminar partes innecesarias, backticks, etc.
     $respuesta_sql = procesar_consulta($respuesta_sql);
+    error_log("[TRACE 4] Después de procesar_consulta(): SQL procesada");
 	
 	//---------------------------------------------------------	
 	// FILTRAR POR USUARIO LA CONSULTA PARA MOSTRAR EN EL CHAT
@@ -438,10 +495,25 @@ function traducir_a_sql() {
 
 	error_log("Depuración: Consulta final procesada:\n\n" . $respuesta_sql);
 
+    // TRACE: comprobar que PHP llega realmente al punto de devolver la respuesta HTTP
+    error_log("[TRACE 5] Antes de echo json_encode(): preparando respuesta al frontend");
+
 	// 🚀 Devolver al cliente tanto la consulta como la bandera de 'correo_id'
-	echo json_encode([
+    $respuesta_json = json_encode([
 		'sql_query' => $respuesta_sql
 	]);
+
+    if ($respuesta_json === false) {
+        error_log("[TRACE ERROR] json_encode() falló: " . json_last_error_msg());
+        http_response_code(500);
+        echo json_encode(['error' => 'No se pudo generar la respuesta JSON.']);
+        return;
+    }
+
+    error_log("[TRACE 6] JSON generado correctamente. Bytes: " . strlen($respuesta_json));
+    header('Content-Type: application/json; charset=utf-8');
+    echo $respuesta_json;
+    error_log("[TRACE 7] JSON enviado desde traducir_a_sql()");
 	}
 
 
@@ -499,8 +571,11 @@ function consultar_api($pregunta) {
 	
 //    error_log("Depuración: Clave API: " . $api_key);
 
-    // URL de la API de OpenAI para chat completions (modelo GPT-3.5-turbo)
-    $url = 'https://api.openai.com/v1/chat/completions';
+    // OpenAI (versión anterior):
+    // $url = 'https://api.openai.com/v1/chat/completions';
+
+    // Mistral (versión actual):
+    $url = 'https://api.mistral.ai/v1/chat/completions';
 
     // Configurar los encabezados para la solicitud
     $headers = [
@@ -519,13 +594,23 @@ function consultar_api($pregunta) {
     // Preparar los datos que se enviarán a la API, incluyendo el contexto (mensaje del sistema)
     // y el mensaje del usuario (la consulta o prompt)
     $data = [
-        //'model' => 'gpt-3.5-turbo',
-		//'model' => 'gpt-4-1106-preview',
-		'model' => 'gpt-4o',
-        'messages' => [
-            ['role' => 'system', 'content' => $context],
-            ['role' => 'user', 'content' => $pregunta]
-        ]
+        // OpenAI (versión anterior):
+        // 'model' => 'gpt-4o';
+
+        // Mistral (versión actual):
+        'model' => 'mistral-small-2603',
+
+		// Máxima determinación para la generación de SQL
+		'temperature' => 0,
+		'random_seed' => 12345,
+
+		// Sin razonamiento adicional para reducir latencia
+		'reasoning_effort' => 'none',
+
+		'messages' => [
+			['role' => 'system', 'content' => $context],
+			['role' => 'user', 'content' => $pregunta]
+		]
     ];
 
     // Inicializar cURL con la URL de la API
@@ -540,30 +625,148 @@ function consultar_api($pregunta) {
     curl_setopt($ch, CURLOPT_POST, true);
     curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
 
+    // ==================================================
+    // DEPURACIÓN DE TIEMPOS DE cURL / MISTRAL
+    // No registra la clave API ni el contenido del prompt.
+    // ==================================================
+    $curl_inicio = microtime(true);
+    error_log("[MISTRAL TRACE 1] Antes de curl_exec(). Payload JSON: " . strlen(json_encode($data)) . " bytes");
+
     // Ejecutar la solicitud cURL y almacenar la respuesta
     $response = curl_exec($ch);
-	
-    // Obtener el código HTTP de la respuesta para verificar si la llamada fue exitosa
-    $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    
-    // En caso de error a nivel de cURL, se puede registrar el error
-    if ($response === false) {
-        $error_msg = curl_error($ch);
-        error_log("Error en cURL: " . $error_msg);
-    }
-    
-    // Cerrar la sesión cURL para liberar recursos
-    curl_close($ch);
 
-    // Si la respuesta es exitosa (HTTP 200), decodificar la respuesta y devolver el contenido
+    $curl_fin = microtime(true);
+    $curl_duracion_ms = round(($curl_fin - $curl_inicio) * 1000, 2);
+
+    // Obtener información detallada de la transferencia
+    $curl_info = curl_getinfo($ch);
+    $http_code = $curl_info['http_code'] ?? 0;
+
+    error_log("[MISTRAL TRACE 2] Después de curl_exec(). Duración total: {$curl_duracion_ms} ms");
+    error_log("[MISTRAL TRACE 3] HTTP: {$http_code} | Respuesta: " . ($response === false ? 'FALSE' : strlen($response) . ' bytes'));
+
+    // Tiempos internos proporcionados por cURL:
+    // namelookup = resolución DNS
+    // connect = conexión TCP
+    // appconnect = negociación TLS/HTTPS
+    // pretransfer = preparación para transferir datos
+    // starttransfer = tiempo hasta recibir el primer byte (TTFB)
+    // total = tiempo total de la transferencia
+    error_log(
+        "[MISTRAL TRACE 4] DNS=" . round(($curl_info['namelookup_time'] ?? 0) * 1000, 2) . " ms" .
+        " | TCP=" . round(($curl_info['connect_time'] ?? 0) * 1000, 2) . " ms" .
+        " | TLS=" . round(($curl_info['appconnect_time'] ?? 0) * 1000, 2) . " ms" .
+        " | PreTransfer=" . round(($curl_info['pretransfer_time'] ?? 0) * 1000, 2) . " ms" .
+        " | TTFB=" . round(($curl_info['starttransfer_time'] ?? 0) * 1000, 2) . " ms" .
+        " | Total(cURL)=" . round(($curl_info['total_time'] ?? 0) * 1000, 2) . " ms"
+    );
+
+    // En caso de error a nivel de cURL, registrar número y mensaje
+    if ($response === false) {
+        $curl_errno = curl_errno($ch);
+        $error_msg = curl_error($ch);
+        error_log("[MISTRAL TRACE ERROR] cURL errno={$curl_errno}: {$error_msg}");
+    }
+
+    // Registrar también el tamaño del prompt enviado, sin exponer su contenido.
+    $context_bytes = strlen((string)$context);
+    $pregunta_bytes = strlen((string)$pregunta);
+    error_log("[MISTRAL TRACE 5] Contexto: {$context_bytes} bytes | Pregunta: {$pregunta_bytes} bytes");
+
+    // En PHP 8.5+ curl_close() está deprecado y no es necesario: el handle se libera automáticamente.
+    error_log("[MISTRAL TRACE 6] Sin curl_close(): continuando con el procesado de la respuesta.");
+    // Si la respuesta es exitosa (HTTP 200), decodificar la respuesta y devolver el contenido.
     if ($http_code == 200) {
         $response_data = json_decode($response, true);
-        // Se asume que la respuesta contiene 'choices' con el mensaje generado por la IA
-        return $response_data['choices'][0]['message']['content'];
-    } else {
-        // Si la API retorna un error, se devuelve un mensaje con el código de estado
-        return "Error: " . $http_code;
+
+        if (!is_array($response_data)) {
+            error_log("[MISTRAL ERROR] HTTP 200 pero JSON inválido: " . json_last_error_msg());
+            return [
+                'ok' => false,
+                'http_code' => 502,
+                'error_type' => 'invalid_json',
+                'message' => 'Mistral devolvió una respuesta JSON no válida.'
+            ];
+        }
+
+        // Mistral puede devolver message.content como una cadena o como un array
+        // de bloques (por ejemplo, thinking + text). Para el procesado SQL
+        // necesitamos devolver siempre una cadena de texto.
+        $content = $response_data['choices'][0]['message']['content'] ?? '';
+
+        if (is_array($content)) {
+            $texto = '';
+
+            foreach ($content as $parte) {
+                if (isset($parte['type']) && $parte['type'] === 'text') {
+                    $texto .= $parte['text'] ?? '';
+                }
+            }
+
+            if (trim($texto) === '') {
+                error_log("[MISTRAL ERROR] HTTP 200 pero no se encontró contenido de texto utilizable.");
+                return [
+                    'ok' => false,
+                    'http_code' => 502,
+                    'error_type' => 'empty_content',
+                    'message' => 'Mistral no devolvió contenido de texto utilizable.'
+                ];
+            }
+
+            return ['ok' => true, 'content' => $texto];
+        }
+
+        $texto = (string)$content;
+        if (trim($texto) === '') {
+            error_log("[MISTRAL ERROR] HTTP 200 pero content está vacío.");
+            return [
+                'ok' => false,
+                'http_code' => 502,
+                'error_type' => 'empty_content',
+                'message' => 'Mistral devolvió una respuesta vacía.'
+            ];
+        }
+
+        return ['ok' => true, 'content' => $texto];
     }
+
+    // Error HTTP de Mistral: nunca devolverlo como texto SQL.
+    $respuesta_error = is_string($response) ? $response : '';
+    error_log("[MISTRAL ERROR] HTTP $http_code: " . $respuesta_error);
+
+    $mensaje_usuario = 'Mistral no pudo procesar la consulta.';
+    $tipo_error = 'api_http_error';
+
+    switch ($http_code) {
+        case 400:
+            $mensaje_usuario = 'Mistral rechazó la petición (HTTP 400).';
+            $tipo_error = 'bad_request';
+            break;
+        case 401:
+        case 403:
+            $mensaje_usuario = 'Error de autenticación o autorización con Mistral (HTTP ' . $http_code . ').';
+            $tipo_error = 'auth_error';
+            break;
+        case 429:
+            $mensaje_usuario = 'Mistral ha limitado temporalmente la petición (HTTP 429).';
+            $tipo_error = 'rate_limit';
+            break;
+        case 500:
+        case 502:
+        case 503:
+        case 504:
+            $mensaje_usuario = 'Mistral no está disponible temporalmente (HTTP ' . $http_code . ').';
+            $tipo_error = 'service_error';
+            break;
+    }
+
+    return [
+        'ok' => false,
+        'http_code' => $http_code,
+        'error_type' => $tipo_error,
+        'message' => $mensaje_usuario
+    ];
+
 }
 
 
@@ -584,118 +787,223 @@ function procesar_consulta($respuesta_sql) {
         $respuesta_sql = explode("```", $respuesta_sql)[0];
 
 
-        // 3. Detectar los campos especificados en el SELECT para asegurar que incluyen ciertos requerimientos
-        if (preg_match('/SELECT\s+(.*?)\s+FROM/i', $respuesta_sql, $matches)) {
+        // 3. Detectar los campos especificados en el SELECT para asegurar requisitos
+        // estructurales de las consultas que trabajan con archivos adjuntos.
+        if (preg_match('/SELECT\s+(.*?)\s+FROM/is', $respuesta_sql, $matches)) {
             // Separamos y limpiamos los campos listados en el SELECT
             $campos_select = array_map('trim', explode(',', $matches[1]));
 
-            // Si se están usando campos de la tabla "archivos_adjuntos"
-            // y no se incluyó el campo "correos.correo_id", se añaden campos requeridos.
-            if (preg_grep('/^archivos_adjuntos\./', $campos_select) && !in_array("correos.correo_id", $campos_select)) {
+            // Si se utiliza cualquier campo de la tabla correos en el SELECT,
+            // garantizar SIEMPRE que tambien se incluya correos.correo_id.
+            // Esto permite que execute_query() pueda identificar y agrupar el
+            // resultado por correo, incluso en consultas parciales como
+            // "SELECT correos.fecha FROM correos ...".
+            //
+            // Esta comprobacion se realiza ANTES de eliminar campos prohibidos
+            // como correos.Asunto o archivos_adjuntos.archivo_binario.
+            $usa_correos = false;
+            $tiene_correo_id = false;
+
+            foreach ($campos_select as $campo) {
+                $campo_limpio = strtolower(trim($campo));
+
+                if (preg_match('/^correos\./i', $campo_limpio)) {
+                    $usa_correos = true;
+                }
+
+                if ($campo_limpio === 'correos.correo_id') {
+                    $tiene_correo_id = true;
+                }
+            }
+
+            if ($usa_correos && !$tiene_correo_id) {
+                $campos_select[] = "correos.correo_id";
+
+                // Reconstruir la parte del SELECT con el campo añadido.
+                $nuevo_select = "SELECT " . implode(', ', $campos_select) . " FROM";
+                $respuesta_sql = preg_replace(
+                    '/SELECT\s+(.*?)\s+FROM/is',
+                    $nuevo_select,
+                    $respuesta_sql,
+                    1
+                );
+            }
+
+            // Si se usa cualquier campo de archivos_adjuntos en el SELECT,
+            // garantizar SIEMPRE archivo_id, correo_id y correos.fecha.
+            // Se mantienen además bytes_archivo y nombre_archivo por compatibilidad
+            // con el comportamiento anterior de esta función.
+            $usa_archivos_adjuntos = false;
+            foreach ($campos_select as $campo) {
+                if (preg_match('/^archivos_adjuntos\./i', $campo)) {
+                    $usa_archivos_adjuntos = true;
+                    break;
+                }
+            }
+
+            if ($usa_archivos_adjuntos) {
                 $required = [
                     "archivos_adjuntos.archivo_id",
                     "archivos_adjuntos.correo_id",
+                    "correos.fecha",
                     "archivos_adjuntos.bytes_archivo",
                     "archivos_adjuntos.nombre_archivo"
                 ];
-                // Agregar cada campo requerido que no exista ya en la lista
+
+                // Agregar cada campo requerido que no exista ya en la lista.
                 foreach ($required as $campo) {
-                    if (!in_array($campo, $campos_select)) {
+                    $ya_existe = false;
+                    foreach ($campos_select as $campo_existente) {
+                        if (strcasecmp(trim($campo_existente), $campo) === 0) {
+                            $ya_existe = true;
+                            break;
+                        }
+                    }
+                    if (!$ya_existe) {
                         $campos_select[] = $campo;
                     }
                 }
-                // Reconstruir la parte del SELECT con la lista actualizada de campos
+
+                // Reconstruir la parte del SELECT con la lista actualizada de campos.
                 $nuevo_select = "SELECT " . implode(', ', $campos_select) . " FROM";
-                $respuesta_sql = preg_replace('/SELECT\s+(.*?)\s+FROM/i', $nuevo_select, $respuesta_sql, 1);
+                $respuesta_sql = preg_replace('/SELECT\s+(.*?)\s+FROM/is', $nuevo_select, $respuesta_sql, 1);
             }
         }
 
 
-		// Campos donde se permite aplicar comodines y LIKE flexible
-		$campos_like_permitidos = [
-			'correos.nombre',
-			'correos.cuerpo',
-			'correos.cuerpo_txt_formateado',  // ← AÑADIR
-			'correos.etiquetas',              // ← AÑADIR
-			'correos.enlaces',
-			'archivos_adjuntos.nombre_archivo'
-		];	
+        // Campos donde se permite aplicar comodines y LIKE flexible
+        $campos_like_permitidos = [
+            'correos.nombre',
+            'correos.cuerpo',
+            'correos.cuerpo_txt_formateado',
+            'correos.etiquetas',
+            'correos.enlaces',
+            'archivos_adjuntos.nombre_archivo'
+        ];
 
 
-		
-		// --------------------------------------------------
-		// Reemplazar comparaciones con = o LIKE por REGEXP con límites de palabra
-		// Solo para campos permitidos y evitando campos de fecha o formatos de fecha
-		// --------------------------------------------------
-		// Convertir condiciones con '=' o 'LIKE' en expresiones REGEXP con \b...\b
-		$respuesta_sql = preg_replace_callback(
-			'/((?:LOWER\([^)]+\))|(?:[a-zA-Z_]+(?:\.[a-zA-Z_]+)?))\s*(=|LIKE)\s*\'(.*?)\'/i',
-			function($m) use ($campos_like_permitidos) {
-				$columna_original = $m[1];               // Ej: LOWER(correos.nombre) o correos.cuerpo
-				$operador = strtoupper($m[2]);           // = o LIKE
-				$valor = $m[3];                           // Valor entre comillas
+        // --------------------------------------------------
+        // Reemplazar comparaciones con = o LIKE por REGEXP con límites de palabra
+        // Solo para campos permitidos y evitando campos de fecha o formatos de fecha.
+        // --------------------------------------------------
+        $respuesta_sql = preg_replace_callback(
+            '/((?:LOWER\([^)]+\))|(?:[a-zA-Z_]+(?:\.[a-zA-Z_]+)?))\s*(=|LIKE)\s*\'(.*?)\'/i',
+            function($m) use ($campos_like_permitidos) {
+                $columna_original = $m[1];
+                $valor = $m[3];
 
-				// Extraer nombre real del campo
-				$campo_normalizado = strtolower(preg_replace('/^LOWER\((.*?)\)$/i', '$1', $columna_original));
+                // Extraer nombre real del campo.
+                $campo_normalizado = strtolower(preg_replace('/^LOWER\((.*?)\)$/i', '$1', $columna_original));
 
-				// Excepciones: ignorar si es campo de fecha o valor parece fecha
-				if ($campo_normalizado === 'correos.fecha') return $m[0];
-				if (preg_match('/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}:\d{2})?$/', $valor)) return $m[0];
+                // Excepciones: ignorar si es campo de fecha o valor parece fecha.
+                if ($campo_normalizado === 'correos.fecha') return $m[0];
+                if (preg_match('/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}:\d{2})?$/', $valor)) return $m[0];
+
+                // PUNTO 5: los nombres propios de correos.nombre se normalizan a minúsculas
+                // antes de continuar con el procesado REGEXP.
+                if ($campo_normalizado === 'correos.nombre') {
+                    if (function_exists('mb_strtolower')) {
+                        $valor = mb_strtolower($valor, 'UTF-8');
+                    } else {
+                        // Fallback UTF-8 para servidores sin mbstring.
+                        $valor = strtolower(strtr($valor, [
+                            'Á' => 'á', 'É' => 'é', 'Í' => 'í', 'Ó' => 'ó', 'Ú' => 'ú',
+                            'Ü' => 'ü', 'Ñ' => 'ñ', 'À' => 'à', 'È' => 'è', 'Ì' => 'ì',
+                            'Ò' => 'ò', 'Ù' => 'ù', 'Ç' => 'ç'
+                        ]));
+                    }
+                }
+
+                // Solo transformar si el campo está permitido.
+                if (in_array($campo_normalizado, $campos_like_permitidos, true)) {
+                    // Limpiar comodines y dividir por palabras.
+                    $valor_limpio = str_replace('%', '', $valor);
+                    $palabras = preg_split('/\s+/', $valor_limpio, -1, PREG_SPLIT_NO_EMPTY);
+
+                    // Construir condiciones REGEXP por palabra.
+                    $condiciones = [];
+                    foreach ($palabras as $palabra) {
+                        $palabra_escapada = preg_quote($palabra, '/');
+                        $condiciones[] = "$campo_normalizado REGEXP '\\\\b($palabra_escapada)\\\\b'";
+                    }
+
+                    return '(' . implode(' AND ', $condiciones) . ')';
+                }
+
+                return $m[0];
+            },
+            $respuesta_sql
+        );
 
 
-				// Solo transformar si el campo está permitido
-				if (in_array($campo_normalizado, $campos_like_permitidos)) {
-					// Limpiar comodines y dividir por palabras
-					$valor_limpio = str_replace('%', '', $valor);
-					$palabras = preg_split('/\s+/', $valor_limpio, -1, PREG_SPLIT_NO_EMPTY);
+        // --------------------------------------------------
+        // PUNTOS 1 y 2: eliminar campos prohibidos
+        //   1. correos.Asunto
+        //   2. archivos_adjuntos.archivo_binario
+        // --------------------------------------------------
+        $campos_prohibidos = [
+            'correos\.Asunto',
+            'archivos_adjuntos\.archivo_binario'
+        ];
+        $patron_prohibidos = '(?:' . implode('|', $campos_prohibidos) . ')';
 
-					// Construir condiciones REGEXP por palabra
-					$condiciones = [];
-					foreach ($palabras as $palabra) {
-						$palabra_escapada = preg_quote($palabra, '/');
-						$condiciones[] = "$campo_normalizado REGEXP '\\\\b($palabra_escapada)\\\\b'";
-					}
+        if (preg_match('/' . $patron_prohibidos . '/i', $respuesta_sql)) {
+            error_log("[AVISO] La consulta incluye campos prohibidos. Eliminando...");
 
-					return '(' . implode(' AND ', $condiciones) . ')';
-				}
+            // Eliminar condiciones completas precedidas por AND/OR.
+            $respuesta_sql = preg_replace(
+                '/\s+(?:AND|OR)\s+\b' . $patron_prohibidos . '\b\s*(?:LIKE|=|<>|!=|IS\s+(?:NOT\s+)?NULL)\s*(?:\'[^\']*\'|NULL)/i',
+                '',
+                $respuesta_sql
+            );
 
-				return $m[0]; // Sin cambios si no está permitido
-			},
-			$respuesta_sql
-		);
+            // Eliminar condiciones prohibidas situadas al principio de un bloque
+            // y conservar el resto de la expresión.
+            $respuesta_sql = preg_replace(
+                '/\b' . $patron_prohibidos . '\b\s*(?:LIKE|=|<>|!=|IS\s+(?:NOT\s+)?NULL)\s*(?:\'[^\']*\'|NULL)\s+(?:AND|OR)\s+/i',
+                '',
+                $respuesta_sql
+            );
 
-        // 7. Validar que la consulta no incluya campos prohibidos como "archivo_binario" o "Asunto"
-/*        if (stripos($respuesta_sql, 'archivo_binario') !== false || stripos($respuesta_sql, 'Asunto') !== false) {
-            throw new Exception("La consulta incluye campos prohibidos ('archivo_binario' o 'Asunto').");
+            // Eliminar el campo prohibido del SELECT cuando es un elemento de la lista.
+            $respuesta_sql = preg_replace(
+                '/,\s*' . $patron_prohibidos . '\b(?=\s*(?:,|FROM))/i',
+                '',
+                $respuesta_sql
+            );
+            $respuesta_sql = preg_replace(
+                '/\b' . $patron_prohibidos . '\b\s*,/i',
+                '',
+                $respuesta_sql
+            );
+
+            // Si el campo prohibido era el único elemento del SELECT, sustituirlo
+            // por correo_id para evitar generar "SELECT FROM ..." inválido.
+            $respuesta_sql = preg_replace(
+                '/SELECT\s+' . $patron_prohibidos . '\s+FROM/i',
+                'SELECT correos.correo_id FROM',
+                $respuesta_sql
+            );
+
+            // Eliminar también una condición prohibida que sea la única condición del WHERE.
+            $respuesta_sql = preg_replace(
+                '/\s+WHERE\s+\b' . $patron_prohibidos . '\b\s*(?:LIKE|=|<>|!=|IS\s+(?:NOT\s+)?NULL)\s*(?:\'[^\']*\'|NULL)\s*(?=(GROUP\s+BY|ORDER\s+BY|LIMIT|$))/i',
+                ' ',
+                $respuesta_sql
+            );
+
+            // Si tras eliminar una condición queda un WHERE vacío, eliminar el WHERE.
+            $respuesta_sql = preg_replace('/\s+WHERE\s*(?=(GROUP\s+BY|ORDER\s+BY|LIMIT|$))/i', ' ', $respuesta_sql);
+
+            error_log("[DEBUG] SQL después de eliminar campos prohibidos: \n" . $respuesta_sql);
         }
-*/
-
-		// 7. Eliminar campos prohibidos: "archivo_binario" y "Asunto"
-		if (stripos($respuesta_sql, 'archivo_binario') !== false || stripos($respuesta_sql, 'Asunto') !== false) {
-			error_log("[AVISO] La consulta incluye campos prohibidos. Eliminando...");
-			
-			// Eliminar 'Asunto' del SELECT
-			$respuesta_sql = preg_replace('/,\s*correos\.Asunto\b/i', '', $respuesta_sql);
-			$respuesta_sql = preg_replace('/correos\.Asunto\s*,\s*/i', '', $respuesta_sql);
-			$respuesta_sql = preg_replace('/\bcorreos\.Asunto\b/i', '', $respuesta_sql);
-			
-			// Eliminar 'archivo_binario' del SELECT
-			$respuesta_sql = preg_replace('/,\s*archivos_adjuntos\.archivo_binario\b/i', '', $respuesta_sql);
-			$respuesta_sql = preg_replace('/archivos_adjuntos\.archivo_binario\s*,\s*/i', '', $respuesta_sql);
-			$respuesta_sql = preg_replace('/\barchivos_adjuntos\.archivo_binario\b/i', '', $respuesta_sql);
-			
-			error_log("[DEBUG] SQL después de eliminar campos prohibidos: \n" . $respuesta_sql);
-		}
 
 
-
-
-
-        // Devolver la consulta SQL procesada y lista para ejecutarse
+        // Devolver la consulta SQL procesada y lista para ejecutarse.
         return $respuesta_sql;
 
     } catch (Exception $e) {
-        // En caso de error, registrar el error y devolver la consulta tal como quedó (para depuración)
+        // En caso de error, registrar el error y devolver la consulta tal como quedó (para depuración).
         error_log("❌ Error procesando la consulta: " . $e->getMessage());
         return $respuesta_sql;
     }
@@ -710,23 +1018,38 @@ function procesar_consulta($respuesta_sql) {
 function execute_query() {
     global $ruta_db;
 
+    error_log("[EXEC TRACE 1] Entrada en execute_query(): inicio");
+
     try {
         // ─────────────────────────────
         // ▶ LEER Y VALIDAR ENTRADA
         // ─────────────────────────────
         $input = file_get_contents('php://input');
+        error_log("[EXEC TRACE 2] php://input recibido. Bytes: " . strlen($input));
+
         $data = json_decode($input, true);
+        if ($data === null && json_last_error() !== JSON_ERROR_NONE) {
+            error_log("[EXEC ERROR 2] Error json_decode(): " . json_last_error_msg());
+        } else {
+            error_log("[EXEC TRACE 3] JSON de entrada decodificado correctamente. Claves: " . implode(', ', array_keys($data ?? [])));
+        }
+
         $sql_query = $data['sql_query'] ?? '';
+        error_log("[EXEC TRACE 4] SQL recibida. Bytes: " . strlen($sql_query));
+        error_log("[EXEC TRACE 4] SQL recibida:
+" . $sql_query);
         if (empty($sql_query)) {
-            error_log("[ERROR 3] Consulta SQL vacía");
+            error_log("[EXEC ERROR 5] Consulta SQL vacía");
             throw new Exception("Consulta SQL no proporcionada");
         }
+        error_log("[EXEC TRACE 5] SQL validada: no está vacía.");
 
         // ─────────────────────────────
         // ▶ VERIFICAR SESIÓN ACTIVA Y EMAILS
         // ─────────────────────────────
+        error_log("[EXEC TRACE 6] Comprobando sesión. acceso_seccion=" . ($_SESSION['acceso_seccion'] ?? '(no definido)'));
         if (!isset($_SESSION['emails']) || !is_array($_SESSION['emails']) || empty($_SESSION['emails'])) {
-            error_log("[ERROR] No hay sesión activa o lista de emails vacía");
+            error_log("[EXEC ERROR 6] No hay sesión activa o lista de emails vacía");
             echo json_encode(["error" => "Sesión no válida o sin emails asociados"]);
             http_response_code(403);
             return;
@@ -735,12 +1058,16 @@ function execute_query() {
         // ─────────────────────────────
         // ▶ CONEXIÓN A BASE DE DATOS
         // ─────────────────────────────
+        error_log("[EXEC TRACE 7] Abriendo conexión SQLite: " . $ruta_db);
+        $inicio_db = microtime(true);
         $db = ABRIR_CONEXION_SQLITE($ruta_db);
+        error_log("[EXEC TRACE 8] Conexión SQLite abierta en " . round((microtime(true) - $inicio_db) * 1000) . " ms");
 
         // ─────────────────────────────
         // 🧩 Obtener emails sanitizados desde sesión
         // ─────────────────────────────
         $emails_usuario = OBTENER_EMAILS_SESION_ESCAPADOS($db);
+        error_log("[EXEC TRACE 9] Emails de sesión preparados. Cantidad: " . count($emails_usuario));
 
 
         // ─────────────────────────────
@@ -750,15 +1077,23 @@ function execute_query() {
         // 🧩 Crear tabla temporal de emails del usuario si la SQL la usa
         // ─────────────────────────────
         if (stripos($sql_query, 'correos_permitidos') !== false) {
+            error_log("[EXEC TRACE 10] La SQL contiene 'correos_permitidos': creando tabla temporal.");
             CREAR_TABLA_PERMITIDOS_CONEXION($db);
+            error_log("[EXEC TRACE 11] Tabla temporal procesada.");
+        } else {
+            error_log("[EXEC TRACE 10] La SQL no contiene 'correos_permitidos'.");
         }
-        error_log("[DEBUG 6] Ejecutando consulta principal...");
+
+        error_log("[EXEC TRACE 12] Antes de db->query(): ejecutando SQL principal...");
+        $inicio_query = microtime(true);
         $result = $db->query($sql_query);
+        error_log("[EXEC TRACE 13] Después de db->query(). Duración: " . round((microtime(true) - $inicio_query) * 1000) . " ms");
         if (!$result) {
             $error = $db->lastErrorMsg();
-            error_log("[ERROR 7] Error SQL: " . $error);
+            error_log("[EXEC ERROR 14] Error SQL: " . $error);
             throw new Exception($error);
         }
+        error_log("[EXEC TRACE 14] db->query() devolvió un resultado válido.");
 
         // ─────────────────────────────
         // ▶ PROCESAR RESULTADOS
@@ -769,11 +1104,14 @@ function execute_query() {
             $row_count++;
             $formatted_results[] = $row;
         }
-        error_log("[DEBUG 9] Total filas obtenidas: $row_count");
+        error_log("[EXEC TRACE 15] Total filas obtenidas: $row_count");
 
         if ($row_count === 0) {
-            error_log("[DEBUG 10] Sin resultados, retornando vacío");
-            echo json_encode(["results" => []]);
+            error_log("[EXEC TRACE 16] Sin resultados. Preparando JSON vacío.");
+            $json_vacio = json_encode(["results" => []]);
+            error_log("[EXEC TRACE 17] JSON vacío generado. Bytes: " . strlen($json_vacio));
+            echo $json_vacio;
+            error_log("[EXEC TRACE 18] JSON vacío enviado al cliente.");
             return;
         }
 
@@ -809,18 +1147,18 @@ function execute_query() {
                 return strtolower(trim($campo));
             }, $campos_en_select);
 
-            error_log("[DEBUG] Campos encontrados en SELECT: " . json_encode($campos_en_select));
+            error_log("[EXEC TRACE 19] Campos encontrados en SELECT: " . json_encode($campos_en_select));
 
             $todos_presentes = true;
             foreach ($campos_requeridos as $campo) {
                 if (!in_array(strtolower($campo), $campos_en_select)) {
                     $todos_presentes = false;
-                    error_log("[DEBUG] Campo faltante: '$campo'");
+                    error_log("[EXEC TRACE 20] Campo faltante: '$campo'");
                 }
             }
 
             $todos_los_campos_correos = $todos_presentes;
-            error_log("[DEBUG] Resultado: todos_los_campos_correos = " . ($todos_los_campos_correos ? 'true' : 'false'));
+            error_log("[EXEC TRACE 21] Resultado: todos_los_campos_correos = " . ($todos_los_campos_correos ? 'true' : 'false'));
         }
 
         // ▶ COMPROBAR SI INCLUYE 'archivo_id'
@@ -839,31 +1177,39 @@ function execute_query() {
             $archivo_ids = array_values(array_unique(array_filter(array_map(function($r) {
                 return $r['archivo_id'] ?? $r['archivos_adjuntos.archivo_id'] ?? null;
             }, $formatted_results))));
-            error_log("[DEBUG] IDs de archivo_id: " . json_encode($archivo_ids));
+            error_log("[EXEC TRACE 22] IDs de archivo_id: " . json_encode($archivo_ids));
+            error_log("[EXEC TRACE 23] Iniciando obtención de adjuntos por archivo_id.");
 
             $adjuntos_por_correo = OBTENER_ADJUNTOS_POR_ARCHIVO_ID($db, $archivo_ids);
+            error_log("[EXEC TRACE 24] Adjuntos por archivo_id obtenidos. Correos con adjuntos: " . count($adjuntos_por_correo));
 
         } elseif ($todos_los_campos_correos) {
             $correo_ids = array_values(array_unique(array_filter(array_map(function($r) {
                 return $r['correo_id'] ?? $r['correos.correo_id'] ?? null;
             }, $formatted_results))));
-            error_log("[DEBUG] IDs de correo_id: " . json_encode($correo_ids));
+            error_log("[EXEC TRACE 25] IDs de correo_id: " . json_encode($correo_ids));
+            error_log("[EXEC TRACE 26] Iniciando obtención de adjuntos por correo_id.");
 
             $adjuntos_por_correo = OBTENER_ADJUNTOS_POR_CORREO_ID($db, $correo_ids);
+            error_log("[EXEC TRACE 27] Adjuntos por correo_id obtenidos. Correos con adjuntos: " . count($adjuntos_por_correo));
 
         } else {
-            error_log("[DEBUG] No se realiza la 2ª consulta de adjuntos.");
+            error_log("[EXEC TRACE 28] No se realiza la 2ª consulta de adjuntos.");
         }
 
         // ─────────────────────────────
         // ▶ LIMPIAR CAMPOS
         // ─────────────────────────────
+        error_log("[EXEC TRACE 29] Antes de LIMPIAR_CAMPOS_RESULTADOS().");
         $cleaned_results = LIMPIAR_CAMPOS_RESULTADOS($formatted_results);
+        error_log("[EXEC TRACE 30] Después de LIMPIAR_CAMPOS_RESULTADOS(). Filas: " . count($cleaned_results));
 
         // ─────────────────────────────
         // ▶ AGRUPAR POR 'correo_id' Y FUSIONAR ADJUNTOS
         // ─────────────────────────────
+        error_log("[EXEC TRACE 31] Antes de AGRUPAR_POR_CORREO_ID().");
         $grouped = AGRUPAR_POR_CORREO_ID($cleaned_results, $adjuntos_por_correo);
+        error_log("[EXEC TRACE 32] Después de AGRUPAR_POR_CORREO_ID(). Correos agrupados: " . count($grouped));
 
         // ─────────────────────────────
         // ▶ PREPARAR Y ENVIAR RESPUESTA
@@ -874,22 +1220,32 @@ function execute_query() {
             JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
         );
 
-        error_log("[DEBUG] JSON enviado al cliente:\n" . $response_json);
+        if ($response_json === false) {
+            error_log("[EXEC ERROR 34] json_encode() falló: " . json_last_error_msg());
+            throw new Exception("Error generando JSON de respuesta: " . json_last_error_msg());
+        }
+
+        error_log("[EXEC TRACE 34] JSON final generado correctamente. Bytes: " . strlen($response_json));
+        error_log("[EXEC TRACE 35] Antes de echo del JSON final.");
         echo $response_json;
+        error_log("[EXEC TRACE 36] JSON final enviado desde execute_query().");
         exit;
 
     } catch (Exception $e) {
         // ─────────────────────────────
         // ▶ MANEJO DE ERRORES
         // ─────────────────────────────
-        error_log("[ERROR 23] " . $e->getMessage());
-        echo json_encode(["error" => $e->getMessage()]);
+        error_log("[EXEC ERROR 37] Excepción en execute_query(): " . $e->getMessage());
+        $error_json = json_encode(["error" => $e->getMessage()]);
+        error_log("[EXEC TRACE 38] JSON de error generado. Bytes: " . strlen($error_json));
+        echo $error_json;
+        error_log("[EXEC TRACE 39] JSON de error enviado al cliente.");
         http_response_code(500);
     } finally {
         // ─────────────────────────────
         // ▶ LIMPIEZA FINAL
         // ─────────────────────────────
-        error_log("[DEBUG 24] Limpieza final");
+        error_log("[EXEC TRACE 40] Limpieza final de execute_query().");
         if (isset($db)) {
             $db->close();
         }
@@ -1230,10 +1586,9 @@ function descargar_html_con_curl($url) {
         CURLOPT_TIMEOUT => 15
     ]);
 
-    $html = curl_exec($ch);
-    $error = curl_error($ch);
-    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
+	$html = curl_exec($ch);
+	$error = curl_error($ch);
+	$code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
     // Si la respuesta falla o no es HTTP 200, devolver JSON de error
     if ($html === false || $code !== 200) {
