@@ -15,7 +15,13 @@ jobs:
       - name: Checkout main
         uses: actions/checkout@v6
 
-      - name: Deploy SERVIDOR.php and interfaz.html
+      - name: Prepare deployment files
+        run: |
+          mkdir -p deploy
+          cp SERVIDOR.php deploy/
+          cp interfaz.html deploy/
+
+      - name: Deploy production files
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
           server: ${{ secrets.FTP_SERVER }}
@@ -24,16 +30,7 @@ jobs:
           protocol: ${{ secrets.FTP_PROTOCOL }}
           port: ${{ secrets.FTP_PORT }}
           server-dir: ${{ secrets.FTP_SERVER_DIR }}
+          local-dir: ./deploy/
           exclude: |
             **/.git*
             **/.git*/**
-            **/*.md
-            **/*.txt
-            **/*.json
-            **/*.db
-            **/.github/**
-            **/REFERENCIAS y LISTAS/**
-            **/*
-
-            !SERVIDOR.php
-            !interfaz.html
