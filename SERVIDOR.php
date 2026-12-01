@@ -1262,8 +1262,11 @@ function execute_query() {
         $solo_canciones = stripos($sql_query, '/* AULEC_CANCIONES_SOLICITADAS SOLO */') !== false;
 
         if ($solicita_canciones) {
-            $sql_query = preg_replace(
-                '/\\s*\/\\* AULEC_CANCIONES_SOLICITADAS (?:SOLO|MIXTA) \\/\\*\\/i',
+            $sql_query = str_replace(
+                [
+                    '/* AULEC_CANCIONES_SOLICITADAS SOLO */',
+                    '/* AULEC_CANCIONES_SOLICITADAS MIXTA */'
+                ],
                 '',
                 $sql_query
             );
