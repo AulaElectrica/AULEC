@@ -817,10 +817,9 @@ function procesar_consulta($respuesta_sql) {
                 $solicita_canciones = true;
                 $solo_canciones = empty($campos_sin_canciones);
 
-                $respuesta_sql .= $solo_canciones
-                    ? "\n/* AULEC_CANCIONES_SOLICITADAS SOLO */"
-                    : "\n/* AULEC_CANCIONES_SOLICITADAS MIXTA */";
-
+                // No se añade ningún marcador a la SQL que se devuelve al
+                // frontend. execute_query() detectará directamente el campo
+                // correos.canciones en la SELECT.
                 error_log(
                     "[DEBUG] Consulta con canciones detectada. " .
                     ($solo_canciones ? "Modo SOLO canciones." : "Modo consulta MIXTA.")
@@ -1257,25 +1256,36 @@ function execute_query() {
         $sql_query = $data['sql_query'] ?? '';
 
         // Las consultas con canciones se procesan después de seleccionar
-        // primero los correos. Los marcadores son internos y no llegan a SQLite.
-        $solicita_canciones = stripos($sql_query, '/* AULEC_CANCIONES_SOLICITADAS') !== false;
-        $solo_canciones = stripos($sql_query, '/* AULEC_CANCIONES_SOLICITADAS SOLO */') !== false;
+        // primero los correos. La detección se hace directamente sobre el SELECT
+        // recibido, sin añadir texto auxiliar a la SQL que se muestra al usuario.
+        $solicita_canciones = false;
+        $solo_canciones = false;
 
-        if ($solicita_canciones) {
-            $sql_query = str_replace(
-                [
-                    '/* AULEC_CANCIONES_SOLICITADAS SOLO */',
-                    '/* AULEC_CANCIONES_SOLICITADAS MIXTA */'
-                ],
-                '',
-                $sql_query
-            );
+        if (preg_match('/^SELECT\\s+(?:DISTINCT\\s+)?(.*?)\\s+FROM\\s+correos\\b/is', $sql_query, $m_canciones_exec)) {
+            $campos_canciones_exec = array_map('trim', explode(',', trim($m_canciones_exec[1])));
+            $tiene_canciones_exec = false;
+            $campos_sin_canciones_exec = [];
 
-            error_log(
-                "[EXEC TRACE 4B] Consulta con canciones detectada. " .
-                ($solo_canciones ? "Modo SOLO." : "Modo MIXTA.") .
-                " Se ejecutará primero la selección de correos."
-            );
+            foreach ($campos_canciones_exec as $campo_exec) {
+                $campo_limpio_exec = strtolower(trim($campo_exec));
+
+                if ($campo_limpio_exec === 'correos.canciones') {
+                    $tiene_canciones_exec = true;
+                } elseif ($campo_limpio_exec !== '') {
+                    $campos_sin_canciones_exec[] = $campo_limpio_exec;
+                }
+            }
+
+            if ($tiene_canciones_exec) {
+                $solicita_canciones = true;
+                $solo_canciones = empty($campos_sin_canciones_exec);
+
+                error_log(
+                    "[EXEC TRACE 4B] Consulta con canciones detectada. " .
+                    ($solo_canciones ? "Modo SOLO." : "Modo MIXTA.") .
+                    " Se ejecutará primero la selección de correos."
+                );
+            }
         }
 
         error_log("[EXEC TRACE 4] SQL recibida. Bytes: " . strlen($sql_query));
