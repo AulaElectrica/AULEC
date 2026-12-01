@@ -830,7 +830,7 @@ function procesar_consulta($respuesta_sql) {
 
                 $respuesta_sql = preg_replace(
                     '/^SELECT\\s+(?:DISTINCT\\s+)?(.*?)\\s+FROM\\s+correos\\b/is',
-                    $nuevo_select . ' correos\n' .
+                    $nuevo_select . " correos\n" .
                     "JOIN json_each(\n" .
                     "    CASE\n" .
                     "        WHEN json_valid(correos.canciones) THEN correos.canciones\n" .
