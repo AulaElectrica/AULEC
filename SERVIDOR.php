@@ -805,7 +805,12 @@ function procesar_consulta($respuesta_sql) {
             // Solo activar esta transformación cuando correos.canciones
             // aparece realmente como columna seleccionada, no cuando aparece
             // únicamente dentro de una condición WHERE.
-            if (preg_match('/(?:^|,)\\s*correos\\.canciones\\s*(?:,|$)/i', $select_canciones)) {
+            // La expansión a filas de canciones solo procede cuando la consulta
+            // selecciona exclusivamente correos.canciones. Si Mistral selecciona
+            // cualquier otro campo del correo, debe conservarse el resultado normal
+            // de correos (incluido el JSON canciones) para no convertir una consulta
+            // de correos en una consulta de canciones.
+            if (preg_match('/^correos\\.canciones$/i', $select_canciones)) {
                 $resultado_canciones = true;
 
                 $campos = array_map('trim', explode(',', $select_canciones));
