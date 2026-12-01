@@ -896,10 +896,7 @@ function procesar_consulta($respuesta_sql) {
         // json_extract/json_each/json_tree sobre canciones, no se modifica
         // esa parte de la consulta.
         // --------------------------------------------------
-        if (stripos($respuesta_sql, 'correos.canciones') !== false &&
-            stripos($respuesta_sql, 'json_each') === false &&
-            stripos($respuesta_sql, 'json_extract') === false &&
-            stripos($respuesta_sql, 'json_tree') === false) {
+        if (stripos($respuesta_sql, 'correos.canciones') !== false) {
 
             $generar_condicion_canciones = function($valor) {
                 // El valor procede de una cadena SQL ya generada por Mistral.
