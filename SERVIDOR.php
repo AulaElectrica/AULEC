@@ -845,6 +845,16 @@ function procesar_consulta($respuesta_sql) {
                 // directamente, sin AGRUPAR_POR_CORREO_ID().
                 $respuesta_sql = "/* AULEC_CANCIONES_RESULTADO */\\n" . $respuesta_sql;
 
+                // Mistral puede añadir GROUP BY sobre correos.canciones porque interpreta el campo
+                // como una columna normal. En una extracción expandida con json_each() eso es incorrecto:
+                // json_each() ya genera una fila por canción y GROUP BY correos.canciones puede
+                // colapsar las canciones de cada correo. La extracción se deduplica con DISTINCT.
+                $respuesta_sql = preg_replace(
+                    '/\\s+GROUP\\s+BY\\s+correos\\.canciones(?:\\s*,[^\\n]*?)?(?=\\s+(?:ORDER\\s+BY|LIMIT)\\b|\\s*;?\\s*$)/i',
+                    '',
+                    $respuesta_sql
+                );
+
                 error_log("[DEBUG] SQL después de extraer correos.canciones:\\n" . $respuesta_sql);
             }
         }
