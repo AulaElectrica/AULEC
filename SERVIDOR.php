@@ -843,8 +843,6 @@ function procesar_consulta($respuesta_sql) {
 
                 // Marca interna: execute_query() debe devolver estas filas
                 // directamente, sin AGRUPAR_POR_CORREO_ID().
-                $respuesta_sql = "/* AULEC_CANCIONES_RESULTADO */\\n" . $respuesta_sql;
-
                 // Mistral puede añadir GROUP BY sobre correos.canciones porque interpreta el campo
                 // como una columna normal. En una extracción expandida con json_each() eso es incorrecto:
                 // json_each() ya genera una fila por canción y GROUP BY correos.canciones puede
@@ -1219,11 +1217,15 @@ function execute_query() {
         // Las consultas de extracción de canciones devuelven filas de canciones,
         // no correos. Se detectan mediante la marca interna añadida por
         // procesar_consulta(). La marca se elimina antes de ejecutar SQLite.
-        $resultado_canciones = stripos($sql_query, '/* AULEC_CANCIONES_RESULTADO */') !== false;
+        $resultado_canciones = (
+            preg_match(
+                '/SELECT\\s+DISTINCT\\s+json_extract\\(\\s*cancion\\.value\\s*,\\s*\'\\$\\.titulo\'\\s*\\)\\s+AS\\s+titulo\\s*,\\s*json_extract\\(\\s*cancion\\.value\\s*,\\s*\'\\$\\.artista\'\\s*\\)\\s+AS\\s+artista/i',
+                $sql_query
+            )
+            && stripos($sql_query, 'JOIN json_each') !== false
+        );
         if ($resultado_canciones) {
-            $sql_query = str_ireplace('/* AULEC_CANCIONES_RESULTADO */', '', $sql_query);
-            $sql_query = trim($sql_query);
-            error_log("[EXEC TRACE 4B] Resultado de canciones detectado: se devolverán las filas directamente.");
+            error_log("[EXEC TRACE 4B] Resultado de canciones detectado por su estructura SQL: se devolverán las filas directamente.");
         }
 
         error_log("[EXEC TRACE 4] SQL recibida. Bytes: " . strlen($sql_query));
