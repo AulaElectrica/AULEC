@@ -406,6 +406,7 @@ function traducir_a_sql() {
         
         "5.- Búsqueda de correos, mensajes, deberes, etc.:\n".
 			"- Si buscas un término en el cuerpo del correo entonces búscalo en el campo 'correos.cuerpo_txt_formateado', y también en el nombre de los archivos adjuntos.\n" .
+			"- Cuando la consulta se refiera a una canción, título o artista, incluye también el campo 'correos.canciones' entre los campos que pueden utilizarse para localizar los correos relacionados.\n" .
 
 /* 			"Para 'el correo más reciente de cada alumno', usa SIEMPRE esta estructura:
 
@@ -883,6 +884,117 @@ function procesar_consulta($respuesta_sql) {
 
 
         // --------------------------------------------------
+        // --------------------------------------------------
+        // Procesamiento específico de correos.canciones (JSON)
+        //
+        // Mistral solo necesita saber que correos.canciones es un campo
+        // utilizable para localizar correos. Esta capa interpreta ese campo
+        // como el JSON que realmente contiene y no como texto plano.
+        //
+        // Se admiten comparaciones sencillas con =, LIKE, LOWER(...), IN
+        // y comprobaciones IS NULL / IS NOT NULL. Si Mistral ya utiliza
+        // json_extract/json_each/json_tree sobre canciones, no se modifica
+        // esa parte de la consulta.
+        // --------------------------------------------------
+        if (stripos($respuesta_sql, 'correos.canciones') !== false &&
+            stripos($respuesta_sql, 'json_each') === false &&
+            stripos($respuesta_sql, 'json_extract') === false &&
+            stripos($respuesta_sql, 'json_tree') === false) {
+
+            $generar_condicion_canciones = function($valor) {
+                // El valor procede de una cadena SQL ya generada por Mistral.
+                // Escapamos comillas simples para volver a introducirlo
+                // como literal SQL de forma segura.
+                $valor = str_replace("''", "'", $valor);
+                $valor_sql = str_replace("'", "''", $valor);
+
+                // Igual que el resto del postprocesado de búsquedas, una
+                // comparación de canciones se interpreta como búsqueda del
+                // término dentro de título o artista.
+                if (strpos($valor, '%') === false) {
+                    $valor_sql = '%' . $valor_sql . '%';
+                }
+
+                return "EXISTS (
+                    SELECT 1
+                    FROM json_each(
+                        CASE
+                            WHEN json_valid(correos.canciones)
+                            THEN correos.canciones
+                            ELSE '[]'
+                        END
+                    ) AS cancion
+                    WHERE
+                        json_extract(cancion.value, '$.titulo') LIKE '" . $valor_sql . "'
+                        OR
+                        json_extract(cancion.value, '$.artista') LIKE '" . $valor_sql . "'
+                )";
+            };
+
+            // 1) Comparaciones = / LIKE, incluyendo LOWER(correos.canciones).
+            // No se transforma una expresión que ya esté trabajando con JSON.
+            $respuesta_sql = preg_replace_callback(
+                '/(?:LOWER\\s*\\(\\s*)?correos\\.canciones(?:\\s*\\))?\\s*(?:=|LIKE)\\s*\'((?:\'\'|[^\'])*)\'/i',
+                function($m) use ($generar_condicion_canciones) {
+                    return '(' . $generar_condicion_canciones($m[1]) . ')';
+                },
+                $respuesta_sql
+            );
+
+            // 2) IN ('valor1', 'valor2', ...).
+            $respuesta_sql = preg_replace_callback(
+                '/(?:LOWER\\s*\\(\\s*)?correos\\.canciones(?:\\s*\\))?\\s+IN\\s*\\(([^)]*)\\)/i',
+                function($m) use ($generar_condicion_canciones) {
+                    preg_match_all('/\'((?:\'\'|[^\'])*)\'/u', $m[1], $valores);
+                    if (empty($valores[1])) {
+                        return $m[0];
+                    }
+
+                    $condiciones = [];
+                    foreach ($valores[1] as $valor) {
+                        $condiciones[] = $generar_condicion_canciones($valor);
+                    }
+
+                    return '(' . implode(' OR ', $condiciones) . ')';
+                },
+                $respuesta_sql
+            );
+
+            // 3) Existencia/no existencia de canciones.
+            $respuesta_sql = preg_replace(
+                '/\\bcorreos\\.canciones\\s+IS\\s+NOT\\s+NULL\\b/i',
+                "EXISTS (
+                    SELECT 1
+                    FROM json_each(
+                        CASE
+                            WHEN json_valid(correos.canciones)
+                            THEN correos.canciones
+                            ELSE '[]'
+                        END
+                    )
+                )",
+                $respuesta_sql
+            );
+
+            $respuesta_sql = preg_replace(
+                '/\\bcorreos\\.canciones\\s+IS\\s+NULL\\b/i',
+                "NOT EXISTS (
+                    SELECT 1
+                    FROM json_each(
+                        CASE
+                            WHEN json_valid(correos.canciones)
+                            THEN correos.canciones
+                            ELSE '[]'
+                        END
+                    )
+                )",
+                $respuesta_sql
+            );
+
+            error_log("[DEBUG] SQL después de procesar correos.canciones:\n" . $respuesta_sql);
+        }
+
+
         // Reemplazar comparaciones con = o LIKE por REGEXP con límites de palabra
         // Solo para campos permitidos y evitando campos de fecha o formatos de fecha.
         // --------------------------------------------------
