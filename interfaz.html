@@ -1675,6 +1675,20 @@
 
 
 			// Paso 2: Procesar los campos con los metadatos ya obtenidos
+			// Los resultados de extracción de canciones no tienen estructura de correo:
+			// contienen directamente { titulo, artista }. Renderizarlos explícitamente.
+			if (result.titulo !== undefined || result.artista !== undefined) {
+				const fieldElement = document.createElement('div');
+				fieldElement.classList.add('canciones-section');
+				fieldElement.innerHTML = "<b>canción:</b> ";
+
+				const titulo = typeof result.titulo === "string" ? result.titulo : "";
+				const artista = typeof result.artista === "string" ? result.artista : "";
+				fieldElement.appendChild(document.createTextNode(artista ? `${titulo} — ${artista}` : titulo));
+				message.appendChild(fieldElement);
+				return;
+			}
+
 			correosFieldsOrder.forEach(key => {
 
 				// 👤 Si el rol es "alumno", no mostrar los campos internos de gestión
@@ -2721,6 +2735,5 @@
 
 </body>
 </html>
-
 
 
