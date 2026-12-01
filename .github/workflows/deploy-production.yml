@@ -35,4 +35,4 @@ jobs:
             **/.git*
             **/.git*/**
 
-# Deploy after merging the current production version
+# Deploy after unifying post-selection song processing
