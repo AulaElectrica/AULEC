@@ -15,6 +15,9 @@ jobs:
       - name: Checkout main
         uses: actions/checkout@v6
 
+      - name: Validate PHP syntax
+        run: php -l SERVIDOR.php
+
       - name: Prepare deployment files
         run: |
           mkdir -p deploy/interfaz
