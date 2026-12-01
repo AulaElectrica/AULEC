@@ -788,6 +788,67 @@ function procesar_consulta($respuesta_sql) {
         $respuesta_sql = explode("```", $respuesta_sql)[0];
 
 
+        // 2.5. Procesamiento de resultados de correos.canciones (JSON)
+        //
+        // Si Mistral selecciona directamente correos.canciones, no queremos
+        // devolver el JSON completo de cada correo. Lo convertimos en una
+        // fila por canción, extrayendo titulo y artista con json_each().
+        //
+        // Se marca la consulta para que execute_query() no intente agruparla
+        // por correo_id ni buscar adjuntos: el resultado ya no es una lista
+        // de correos sino una lista de canciones.
+        $resultado_canciones = false;
+
+        if (preg_match('/^SELECT\\s+(DISTINCT\\s+)?(.*?)\\s+FROM\\s+correos\\b/is', $respuesta_sql, $m_canciones)) {
+            $select_canciones = trim($m_canciones[2]);
+
+            // Solo activar esta transformación cuando correos.canciones
+            // aparece realmente como columna seleccionada, no cuando aparece
+            // únicamente dentro de una condición WHERE.
+            if (preg_match('/(?:^|,)\\s*correos\\.canciones\\s*(?:,|$)/i', $select_canciones)) {
+                $resultado_canciones = true;
+
+                $campos = array_map('trim', explode(',', $select_canciones));
+                $nuevos_campos = [];
+
+                foreach ($campos as $campo) {
+                    if (strcasecmp($campo, 'correos.canciones') === 0) {
+                        $nuevos_campos[] = "json_extract(cancion.value, '$.titulo') AS titulo";
+                        $nuevos_campos[] = "json_extract(cancion.value, '$.artista') AS artista";
+                    } else {
+                        $nuevos_campos[] = $campo;
+                    }
+                }
+
+                $distinct = !empty($m_canciones[1]);
+                if (!$distinct) {
+                    $distinct = true;
+                }
+
+                $prefijo_distinct = $distinct ? 'SELECT DISTINCT ' : 'SELECT ';
+                $nuevo_select = $prefijo_distinct . implode(', ', $nuevos_campos) . ' FROM';
+
+                $respuesta_sql = preg_replace(
+                    '/^SELECT\\s+(?:DISTINCT\\s+)?(.*?)\\s+FROM\\s+correos\\b/is',
+                    $nuevo_select . ' correos\\n' .
+                    "JOIN json_each(\\n" .
+                    "    CASE\\n" .
+                    "        WHEN json_valid(correos.canciones) THEN correos.canciones\\n" .
+                    "        ELSE '[]'\\n" .
+                    "    END\\n" .
+                    ") AS cancion",
+                    $respuesta_sql,
+                    1
+                );
+
+                // Marca interna: execute_query() debe devolver estas filas
+                // directamente, sin AGRUPAR_POR_CORREO_ID().
+                $respuesta_sql = "/* AULEC_CANCIONES_RESULTADO */\\n" . $respuesta_sql;
+
+                error_log("[DEBUG] SQL después de extraer correos.canciones:\\n" . $respuesta_sql);
+            }
+        }
+
         // 3. Detectar los campos especificados en el SELECT para asegurar requisitos
         // estructurales de las consultas que trabajan con archivos adjuntos.
         if (preg_match('/SELECT\s+(.*?)\s+FROM/is', $respuesta_sql, $matches)) {
@@ -1144,6 +1205,17 @@ function execute_query() {
         }
 
         $sql_query = $data['sql_query'] ?? '';
+
+        // Las consultas de extracción de canciones devuelven filas de canciones,
+        // no correos. Se detectan mediante la marca interna añadida por
+        // procesar_consulta(). La marca se elimina antes de ejecutar SQLite.
+        $resultado_canciones = stripos($sql_query, '/* AULEC_CANCIONES_RESULTADO */') !== false;
+        if ($resultado_canciones) {
+            $sql_query = str_ireplace('/* AULEC_CANCIONES_RESULTADO */', '', $sql_query);
+            $sql_query = trim($sql_query);
+            error_log("[EXEC TRACE 4B] Resultado de canciones detectado: se devolverán las filas directamente.");
+        }
+
         error_log("[EXEC TRACE 4] SQL recibida. Bytes: " . strlen($sql_query));
         error_log("[EXEC TRACE 4] SQL recibida:
 " . $sql_query);
@@ -1221,6 +1293,21 @@ function execute_query() {
             error_log("[EXEC TRACE 17] JSON vacío generado. Bytes: " . strlen($json_vacio));
             echo $json_vacio;
             error_log("[EXEC TRACE 18] JSON vacío enviado al cliente.");
+            return;
+        }
+
+        // Las consultas de canciones no representan correos y por tanto no
+        // deben pasar por la lógica de adjuntos ni por AGRUPAR_POR_CORREO_ID().
+        if ($resultado_canciones) {
+            error_log("[EXEC TRACE 18B] Devolviendo resultado de canciones sin agrupación por correo_id.");
+            $response_json = json_encode(
+                ['results' => $formatted_results],
+                JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+            );
+            if ($response_json === false) {
+                throw new Exception("Error generando JSON de canciones: " . json_last_error_msg());
+            }
+            echo $response_json;
             return;
         }
 
