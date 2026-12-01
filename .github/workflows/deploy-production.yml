@@ -35,4 +35,4 @@ jobs:
             **/.git*
             **/.git*/**
 
-# Deployment test trigger
+# Deploy after merging the current production version
