@@ -1399,6 +1399,7 @@ function execute_query() {
 
             $todos_los_campos_correos = $todos_presentes;
             error_log("[EXEC TRACE 21] Resultado: todos_los_campos_correos = " . ($todos_los_campos_correos ? 'true' : 'false'));
+        }
 
         // ─────────────────────────────
         // ▶ PROCESAR CANCIONES DESPUÉS DE SELECCIONAR LOS CORREOS
@@ -1431,7 +1432,6 @@ function execute_query() {
             }
 
             error_log("[EXEC TRACE 21C] Consulta mixta: canciones normalizadas dentro de cada correo.");
-        }
         }
 
         // ▶ COMPROBAR SI INCLUYE 'archivo_id'
