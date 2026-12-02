@@ -25,7 +25,7 @@ La base de datos y el servidor que la gestiona se alojan en el hosting de la web
 - Permitir que cada alumno acceda online a la informacion de sus correos de clase, archivos adjuntos, tareas y explicaciones.
 - Sintetizar respuestas a dudas del alumno.
 - Automatizar la creacion del correo de tareas semanales.
-- Todo ello usando una IA (OpenAI GPT-4) que traduce lenguaje natural a SQL y puede acceder a toda la informacion de la base de datos.
+- Todo ello usando una IA (Mistral Small 2603) que traduce lenguaje natural a SQL y puede acceder a toda la informacion de la base de datos.
 
 ---
 
@@ -79,7 +79,7 @@ public_html/
 | `verificar_sesion` | Comprueba si existe una sesion activa                              | No                                    |
 | `metadatos`        | Obtiene metadatos del sistema (ej. lista de emails de alumnos)     | Si (recomendado)                      |
 | `execute_query`    | Ejecuta una consulta SQL generada y devuelve resultados            | Si                                    |
-| `natural`          | Traduce una consulta en lenguaje natural a SQL usando OpenAI GPT-4 | Si (pendiente validar explicitamente) |
+| `natural`          | Traduce una consulta en lenguaje natural a SQL usando Mistral Small 2603 | Si (pendiente validar explicitamente) |
 
 **Funciones clave:**
 
@@ -239,8 +239,8 @@ El campo `canciones` contiene una lista JSON. Cada elemento representa una canci
 
 **Variables de entorno:**
 
-- `AULEC_OPENAI_API_KEY`: Clave de API de OpenAI para GPT-4.
-- `AULEC_YOUTUBE_API_KEY`: Clave de API de YouTube (si se usa para integraciones de video).
+- `MISTRAL_KEY`: Clave de API de Mistral para el modelo Mistral Small 2603.
+- `YOUTUBE_KEY`: Clave de API de YouTube (si se usa para integraciones de video).
 
 **Seguridad:**
 
@@ -329,34 +329,61 @@ El campo `canciones` contiene una lista JSON. Cada elemento representa una canci
 
 ---
 
-## 2. Uso de OpenAI GPT-4 para traduccion NL → SQL
+## 2. Uso de Mistral Small 2603 para traduccion NL → SQL
 
-### 2.1. Integracion con SERVIDOR.php
+### 2.1. Cambio de proveedor y modelo
+
+En diciembre de 2026 se sustituyo la integracion anterior con OpenAI GPT-4 por la API de Mistral, utilizando el modelo **Mistral Small 2603**.
+
+El cambio se realizo en SERVIDOR.php, manteniendo el mismo flujo funcional del sistema:
+
+> **consulta en lenguaje natural → prompt con contexto y estructura de CORREOS.db → Mistral Small 2603 → SQL SQLite → procesamiento/validacion de SERVIDOR.php → ejecucion → resultados**
+
+El cambio de modelo no elimina el procesamiento posterior de la SQL realizado por AULEC. La IA genera la consulta y SERVIDOR.php continua siendo responsable de validarla, adaptarla a las reglas internas del proyecto y ejecutarla.
+
+### 2.2. Integracion con SERVIDOR.php
 
 - **Modo `natural`:**
+  - Cuando el usuario escribe una consulta en lenguaje natural, el frontend la envia a SERVIDOR.php con modo `natural`.
+  - SERVIDOR.php construye el prompt con la consulta, la estructura de `CORREOS.db` y las instrucciones de generacion SQL.
+  - La consulta se envia a `https://api.mistral.ai/v1/chat/completions`.
+  - El modelo utilizado es `mistral-small-2603`.
 
-  - Cuando el usuario escribe una consulta en lenguaje natural (ej. "muestrame los correos de la semana pasada sobre acordes"), el frontend la envia a `SERVIDOR.php` con modo `natural`.
-  - `SERVIDOR.php` construye un prompt para la API de OpenAI GPT-4.
-  - El prompt incluye:
-    - La consulta del usuario en lenguaje natural.
-    - El esquema de la base de datos `CORREOS.db` (tablas y campos).
-    - Instrucciones para generar SQL valida y segura.
+- **Configuracion actual de la llamada:**
+  - `temperature`: `0`
+  - `random_seed`: `12345`
+  - `reasoning_effort`: `none`
+  - Autenticacion mediante la variable `MISTRAL_KEY` almacenada en `.private/clave.env`.
+  - La clave no se expone al frontend.
 
-- **Respuesta de la IA:**
+### 2.3. Prompt y contexto enviado a Mistral Small 2603
 
-  - OpenAI devuelve una consulta SQL generada.
-  - `SERVIDOR.php` recibe la SQL y la pasa por la funcion `FILTRAR_POR_USUARIO()` para aplicar el filtrado por email del usuario.
+El prompt incluye:
 
-### 2.2. Prompt y contexto enviado a la IA
+- La consulta del usuario en lenguaje natural.
+- La fecha actual y el formato de fechas requerido.
+- La estructura de las tablas de `CORREOS.db`.
+- Las reglas para generar SQL SQLite valida.
+- Las restricciones sobre campos, funciones, fechas y consultas.
+- Las reglas especificas para localizar correos, canciones, enlaces y adjuntos.
 
-- **Informacion incluida en el prompt:**
-  - Estructura de las tablas `correos` y `archivos_adjuntos`.
-  - Lista de campos disponibles (correo_id, nombre, email, fecha, Asunto, cuerpo, enlaces, etc.).
-  - Instrucciones para evitar consultas peligrosas (ej. DROP, DELETE, UPDATE).
-  - Ejemplos de consultas validas en lenguaje natural y su traduccion a SQL.
+La respuesta esperada del modelo es una consulta SQL. SERVIDOR.php la recibe y aplica posteriormente sus propios procesos de validacion, transformacion y filtrado antes de ejecutarla.
 
----
+### 2.4. Migracion desde OpenAI GPT-4
 
+La configuracion anterior utilizaba:
+
+- Endpoint de OpenAI Chat Completions.
+- Modelo `gpt-4o`.
+- Clave `OPENAI_KEY`.
+
+La configuracion actual utiliza:
+
+- Endpoint de Mistral Chat Completions.
+- Modelo `mistral-small-2603`.
+- Clave `MISTRAL_KEY`.
+
+En SERVIDOR.php se conservan comentadas las referencias de la configuracion anterior para dejar constancia del cambio y facilitar su trazabilidad.
 ## 3. Flujos implementados
 
 ### 3.1. Flujo completo: login → consulta → ejecucion → respuesta
@@ -371,7 +398,7 @@ El campo `canciones` contiene una lista JSON. Cada elemento representa una canci
 
    - Usuario escribe una pregunta en el chat.
    - Frontend envia la consulta a `SERVIDOR.php` con modo `natural`.
-   - OpenAI GPT-4 traduce la consulta a SQL.
+   - Mistral Small 2603 traduce la consulta a SQL.
 
 3. **Filtrado por usuario:**
 
