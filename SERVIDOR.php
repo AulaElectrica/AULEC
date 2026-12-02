@@ -1031,6 +1031,29 @@ function procesar_consulta($respuesta_sql) {
         }
 
 
+        // --------------------------------------------------
+        // PROCESAR BÚSQUEDAS EN archivos_adjuntos.nombre_archivo
+        // --------------------------------------------------
+        // Mistral puede mencionar el campo de adjuntos en el WHERE sin
+        // incorporarlo al FROM. Lo convertimos en una subconsulta EXISTS
+        // correlacionada con correo_id. Así no se modifica la selección
+        // principal de correos y posteriormente se pueden obtener sus
+        // adjuntos por correo_id.
+        $respuesta_sql = preg_replace_callback(
+            '/\\barchivos_adjuntos\\.nombre_archivo\\s*(=|LIKE)\\s*(\'[^\']*\')/i',
+            function($m) {
+                return "(EXISTS (
+                    SELECT 1
+                    FROM archivos_adjuntos
+                    WHERE archivos_adjuntos.correo_id = correos.correo_id
+                    AND archivos_adjuntos.nombre_archivo " . $m[1] . " " . $m[2] . "
+                ))";
+            },
+            $respuesta_sql
+        );
+
+        error_log("[DEBUG] SQL después de procesar búsquedas en archivos_adjuntos.nombre_archivo:\n" . $respuesta_sql);
+
         // Reemplazar comparaciones con = o LIKE por REGEXP con límites de palabra
         // Solo para campos permitidos y evitando campos de fecha o formatos de fecha.
         // --------------------------------------------------
