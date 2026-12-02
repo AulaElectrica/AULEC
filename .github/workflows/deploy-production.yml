@@ -39,3 +39,5 @@ jobs:
             **/.git*/**
 
 # Deploy after unifying post-selection song processing
+
+# Deploy attachment-search normalization
