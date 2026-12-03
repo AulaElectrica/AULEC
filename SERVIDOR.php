@@ -429,7 +429,7 @@ function traducir_a_sql() {
 
 
 			//Para obtener solo los adjuntos que se requieren para la 2ª consulta de adjuntos
-			"- Pide solamente los campos que se piden, sin añadir campos extra.\n- Si la consulta te pide 'los correos' de forma genérica, entendiéndose toda la información de los correos, entonces incluye todos los campos de la tabla correos.\n".
+			"- Pide solamente los campos que se piden, sin añadir campos extra.\n- Si la consulta te pide 'los correos' de forma genérica, entendiéndose toda la información de los correos, entonces incluye todos los campos de la tabla correos.\n- Cuando combines condiciones con AND y OR, debes usar paréntesis para agrupar siempre las condiciones OR antes de aplicar las condiciones AND posteriores. Las condiciones AND que sigan deben aplicarse al conjunto completo de condiciones OR.\n- Ejemplo: WHERE (condición1 OR condición2) AND condición3 AND condición4.\n".
 			
 			//Para que aparezca la fecha en cada adunto en el panel lateral
 //			"- Si usas algun campo de la tabla 'archivos_adjuntos' añade siempre el campo 'archivos_adjuntos.archivo_id' si no estaba ya, y 'correos.fecha'.\n".
@@ -606,7 +606,7 @@ function consultar_api($pregunta) {
 		'random_seed' => 12345,
 
 		// Sin razonamiento adicional para reducir latencia
-		'reasoning_effort' => 'high',
+		'reasoning_effort' => 'none',
 
 		'messages' => [
 			['role' => 'system', 'content' => $context],
