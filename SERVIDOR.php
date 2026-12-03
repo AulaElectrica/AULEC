@@ -606,7 +606,7 @@ function consultar_api($pregunta) {
 		'random_seed' => 12345,
 
 		// Sin razonamiento adicional para reducir latencia
-		'reasoning_effort' => 'high',
+		'reasoning_effort' => 'none',
 
 		'messages' => [
 			['role' => 'system', 'content' => $context],
