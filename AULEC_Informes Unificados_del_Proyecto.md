@@ -7,7 +7,8 @@
 # 01_ARQUITECTURA_DEL_SISTEMA
 
 **Proyecto:** AULEC — Aula Electrica  
-**Ultima revision:** Diciembre 2026  \n**Estado:** Documento de arquitectura fija (pocos cambios esperados)
+**Ultima revision:** Diciembre 2026  
+**Estado:** Documento de arquitectura fija (pocos cambios esperados)
 
 ---
 
@@ -248,6 +249,7 @@ El campo `canciones` contiene una lista JSON. Cada elemento representa una canci
 - Las claves nunca se exponen en el frontend (HTML/JS).
 
 #### .htaccess
+
 **Funcion:** Configuracion de seguridad y reescritura de URLs para el servidor Apache.
 
 **Usos principales:**
@@ -267,7 +269,8 @@ El campo `canciones` contiene una lista JSON. Cada elemento representa una canci
 # 02_FUNCIONALIDAD_Y_RECURSOS_DEL_SISTEMA
 
 **Proyecto:** AULEC — Aula Electrica  
-**Ultima revision:** Diciembre 2026  \n**Estado:** Funcionalidades implementadas y en produccion
+**Ultima revision:** Diciembre 2026  
+**Estado:** Funcionalidades implementadas y en produccion
 
 ---
 
@@ -496,6 +499,7 @@ En SERVIDOR.php se conservan comentadas las referencias de la configuracion ante
   - Esto previene inyeccion SQL incluso si un usuario malintencionado intenta manipular las consultas.
 
 - **Validacion de SQL generada:**
+
   - La SQL generada por la IA se valida antes de ejecutarse.
   - Se rechazan consultas que contengan palabras clave peligrosas (ej. DROP, DELETE, UPDATE, etc.).
 
@@ -652,7 +656,8 @@ Archivo con el indice de contenidos de la biblioteca del proyecto. Sirve como re
 # 05_EN_TRABAJO_ACTUAL
 
 **Proyecto:** AULEC — Aula Electrica  
-**Ultima revision:** Diciembre 2026  \n**Estado:** Funcionalidades en desarrollo activo
+**Ultima revision:** Diciembre 2026  
+**Estado:** Funcionalidades en desarrollo activo
 
 ---
 
@@ -745,7 +750,8 @@ PREGUNTA DEL USUARIO
    ┌────┴──────────────┐
    │                   │
    ▼                   ▼
-INFORMACION_SIMPLE   CONTEXTO_SINTESIS   │                   │
+INFORMACION_SIMPLE   CONTEXTO_SINTESIS
+   │                   │
    ▼                   ▼
  SQL directa       SQL de recuperacion
    │                   │
@@ -994,6 +1000,7 @@ Si no hay canciones:
 
   - Validar no solo la API key, sino tambien el contexto del usuario (rol, permisos).
   - Limitar modos disponibles segun el rol.
+
 - **Limites de consultas:**
 
   - Limitar tamaño maximo de consultas SQL.
@@ -1048,192 +1055,6 @@ Si no hay canciones:
 - Todo controlado desde el servidor.
 - Facil de supervisar: lo que queda en ParaBase son fallos.
 - Compatible con hosting actual (solo PHP + cron).
-
-**Estado:** No comenzado.
-
----
-
-## 4. Activar / desactivar usuarios (alta y baja en la escuela)
-
-**Objetivo:** Poder activar o desactivar usuarios cuando se dan de alta o baja en la escuela, sin eliminar sus datos historicos.
-
-**Funcionalidad prevista:**
-
-- **Campo nuevo en `usuarios.db`:**
-
-  - Añadir campo `activo` (BOOLEAN: 1 = activo, 0 = desactivado).
-  - O campo `fecha_baja` (NULL = activo, fecha = desactivado).
-
-- **Interfaz de gestion:**
-
-  - Panel para el profesor con lista de usuarios.
-  - Boton o interruptor para activar/desactivar cada usuario.
-  - Filtro para mostrar solo usuarios activos o todos.
-
-- **Comportamiento:**
-
-  - Usuarios desactivados no pueden iniciar sesion.
-  - Sus correos y datos historicos se mantienen en la base de datos.
-  - Se pueden reactivar en cualquier momento.
-
-**Estado:** No comenzado.
-
----
-
-## 5. Adaptacion a movil de la interfaz
-
-**Objetivo:** Adaptar `interfaz.html` para visualizacion optima en pantallas de moviles y tablets.
-
-**Mejoras previstas:**
-
-- **Disenno responsivo:**
-
-  - Media queries CSS para diferentes tamanos de pantalla.
-  - Menu lateral colapsable en pantallas pequenas.
-  - Chat y resultados adaptables al ancho de pantalla.
-
-- **Toque y gestos:**
-
-  - Botones mas grandes para facilitar el toque.
-  - Gestos basicos (deslizar para borrar, etc.).
-
-- **Rendimiento:**
-
-  - Optimizacion de carga en redes moviles.
-  - Lazy loading de adjuntos y resultados.
-
-**Estado:** No comenzado.
-
----
-
-## 6. Notificaciones, filtros, favoritos y etiquetas en la interfaz
-
-**Objetivo:** Mejorar la experiencia de usuario con funcionalidades adicionales en la interfaz.
-
-**Funcionalidades previstas:**
-
-- **Notificaciones:**
-
-  - Aviso cuando hay nuevos correos o tareas.
-  - Notificaciones push en el navegador (si es posible).
-
-- **Filtros:**
-
-  - Filtrar correos por fecha, etiquetas, remitente, etc.
-  - Busqueda avanzada con multiples criterios.
-
-- **Favoritos:**
-
-  - Marcar correos como favoritos para acceso rapido.
-  - Lista de favoritos accesible desde el panel lateral.
-
-- **Etiquetas visuales:**
-
-  - Mostrar etiquetas de cada correo como badges o tags.
-  - Filtrar por etiqueta haciendo clic en ellas.
-
-**Estado:** No comenzado.
-
----
-
-## 7. Protocolo para abrir archivos localmente desde el navegador
-
-**Objetivo:** Implementar un protocolo instalable que permita abrir archivos adjuntos directamente con su aplicacion asociada en el ordenador del usuario, sin tener que descargarlos manualmente.
-
-**Funcionamiento previsto:**
-
-- **Protocolo personalizado:**
-
-  - Registrar un protocolo personalizado en el sistema operativo (ej. `aulaelectrica://`).
-  - Similar a como funcionan `mailto:`, `tel:`, o protocolos de aplicaciones como Zoom o Spotify.
-
-- **Flujo:**
-
-  1. Usuario hace clic en un enlace tipo `aulaelectrica://abrir?archivo_id=123`.
-  2. El navegador pregunta si se permite abrir la aplicacion asociada.
-  3. La aplicacion local recibe el `archivo_id` y lo solicita al servidor.
-  4. El servidor valida la sesion y devuelve el archivo.
-  5. La aplicacion local guarda el archivo en un directorio temporal y lo abre con la aplicacion asociada (PDF reader, editor de texto, reproductor de audio, etc.).
-
-- **Ventajas:**
-
-  - Experiencia de usuario mas fluida (un clic en vez de descargar y buscar el archivo).
-  - Los archivos se abren directamente en su aplicacion nativa.
-  - Mejor integracion con el flujo de trabajo local del alumno.
-
-- **Implementacion:**
-
-  - Script `abrir_archivo.php` actualmente pendiente de implementar completamente.
-  - Requiere una aplicacion ligera local que registre el protocolo y gestione la apertura.
-
-**Estado:** No comenzado (endpoint `abrir_archivo.php` existe pero no implementado completamente).
-
----
-
-*Documento de ideas y planes futuros del proyecto AULEC — Agosto 2026*
-
----
-
-## 8. Conversión de los cuerpos HTML a Markdown
-
-- Sustituir el texto plano del campo `cuerpo_txt_formateado` por Markdown, convirtiendo directamente `msg.htmlBody` después de limpiarlo con `BeautifulSoup`. Así se conservarán mejor las tablas, listas, negritas, enlaces y saltos de párrafo para su análisis mediante la API de IA.
-- Para los correos antiguos, reprocesar los archivos `.msg` originales y reconstruir la base de datos tras realizar una copia de seguridad. No es necesario modificar la estructura SQLite, ya que `cuerpo TEXT` puede almacenar Markdown. Adaptar también la exportación de los JSON mensuales y mantener marcadores específicos para imágenes y adjuntos.
-
-<!-- FIN: INFORMES DEL PROYECTO/06_IDEAS_Y_PLANES_FUTUROS.md -->- **Limites de consultas:**
-
-  - Limitar tamaño maximo de consultas SQL.
-  - Limitar numero de resultados por consulta.
-  - Limitar frecuencia de peticiones por cliente.
-
-- **Registro de actividad:**
-
-  - Log detallado de todas las peticiones MCP.
-  - Alertas por intentos fallidos o patrones sospechosos.
-
-**Estado:** Endpoint MCP creado, pero estas mejoras no estan implementadas.
-
----
-
-## 3. Automatizacion IMAP + cron para insercion automatica de correos
-
-**Objetivo:** Automatizar el registro de correos enviados con asunto "DEBERES" en la base de datos, sin macros ni intervencion manual.
-
-**Flujo previsto:**
-
-1. **Envio del correo:**
-
-   - Usuario envia correo desde Outlook → se guarda en carpeta "Enviados".
-
-2. **Cliente IMAP en el servidor:**
-
-   - Script PHP (llamado mediante cron job cada X minutos) se conecta al buzon por IMAP.
-   - Filtra en "Enviados" los correos con asunto que contiene "DEBERES".
-   - Filtra por fecha posterior a la ultima registrada en la base.
-
-3. **Copia a carpeta especifica:**
-
-   - Script copia correos filtrados a carpeta "ParaBase".
-   - Asi se separan los correos pendientes de procesar.
-
-4. **Procesamiento desde ParaBase:**
-
-   - Script procesa correos en ParaBase:
-     - Extrae asunto, destinatarios, fecha, cuerpo HTML, adjuntos.
-     - Aplica limpieza y formateo (como el script Python actual, migrado a PHP).
-     - Inserta contenido en `CORREOS.db` + tabla `archivos_adjuntos`.
-
-5. **Gestion del estado:**
-
-   - Si el correo se inserta correctamente → se borra de ParaBase.
-   - Si falla → permanece en ParaBase como señal visual del fallo.
-
-**Ventajas:**
-
-- Sin macros ni reglas complejas de Outlook.
-- Todo controlado desde el servidor.
-- Facil de supervisar: lo que queda en ParaBase son fallos.
-- Compatible con hosting actual (solo PHP + cron).
-
 **Estado:** No comenzado.
 
 ---
