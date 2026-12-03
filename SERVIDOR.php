@@ -596,7 +596,7 @@ function consultar_api($pregunta) {
     // y el mensaje del usuario (la consulta o prompt)
     $data = [
         // OpenAI (versión anterior):
-        // 'model' => 'gpt-4o';
+        // 'model' => 'mistral-large-4';
 
         // Mistral (versión actual):
         'model' => 'mistral-large-3',
