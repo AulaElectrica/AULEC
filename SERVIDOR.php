@@ -599,7 +599,7 @@ function consultar_api($pregunta) {
         // 'model' => 'gpt-4o';
 
         // Mistral (versión actual):
-        'model' => 'mistral-medium-3-5',
+        'model' => 'mistral-large-3',
 
 		// Máxima determinación para la generación de SQL
 		'temperature' => 0,
