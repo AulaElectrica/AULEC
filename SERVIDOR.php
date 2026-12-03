@@ -599,14 +599,14 @@ function consultar_api($pregunta) {
         // 'model' => 'gpt-4o';
 
         // Mistral (versión actual):
-        'model' => 'mistral-small-2603',
+        'model' => 'mistral-medium-3-5',
 
 		// Máxima determinación para la generación de SQL
 		'temperature' => 0,
 		'random_seed' => 12345,
 
 		// Sin razonamiento adicional para reducir latencia
-		'reasoning_effort' => 'none',
+		'reasoning_effort' => 'high',
 
 		'messages' => [
 			['role' => 'system', 'content' => $context],
