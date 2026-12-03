@@ -429,7 +429,7 @@ function traducir_a_sql() {
 
 
 			//Para obtener solo los adjuntos que se requieren para la 2ª consulta de adjuntos
-			"- Si consideras que la consulta te pide el o los 'correos completos', entonces incluye todos los campos de la tabla 'correos' salvo 'correos.Asunto'. En caso contrario no añadas campos que no se te piden en la consulta.\n".
+			"- Pide solamente los campos que se piden, sin añadir campos extra.\n- Si la consulta te pide 'los correos' de forma genérica, entendiéndose toda la información de los correos, entonces incluye todos los campos de la tabla correos.\n".
 			
 			//Para que aparezca la fecha en cada adunto en el panel lateral
 //			"- Si usas algun campo de la tabla 'archivos_adjuntos' añade siempre el campo 'archivos_adjuntos.archivo_id' si no estaba ya, y 'correos.fecha'.\n".
